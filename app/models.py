@@ -51,6 +51,11 @@ class AdminUser(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(100), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    # Raised by a sign-out and a new password: every session signed in before carries the old one (get_id).
+    session_version = db.Column(db.Integer, nullable=False, server_default='0')
+
+    def get_id(self) -> str:
+        return f'{self.id}:{self.session_version}'
 
     def __repr__(self) -> str:
         return f'<AdminUser {self.username}>'

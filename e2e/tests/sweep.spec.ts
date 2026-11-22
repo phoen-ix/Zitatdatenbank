@@ -1,4 +1,4 @@
-import { addQuotes, expect, heading, test, toast, uid } from './support'
+import { addQuotes, expect, heading, login, newAdmin, test, toast, uid } from './support'
 import type { Page } from '@playwright/test'
 
 /* Breadth: every page route (flask routes; the JSON ones are in api.spec.ts;
@@ -75,7 +75,9 @@ for (const lang of ['de', 'en'] as const) {
     expect((await page.request.get('/logout')).status(), 'GET /logout').toBe(405)
   })
 
-  test(`admin (${lang}): every page renders, public ones too`, async ({ adminPage: page }) => {
+  test(`admin (${lang}): every page renders, public ones too`, async ({ page }) => {
+    await login(page, '/login', newAdmin()) // its own: the sign-out at the end ends every session of the admin
+    await heading(page, L.de.dashboard)
     const [id] = await addQuotes(page, [{ text: `Sweep ${uid()}`, author: 'Oscar Wilde' }])
     if (lang === 'en') await page.goto('/set-lang/en')
     for (const [path, check] of [...PUBLIC, ...ADMIN]) {

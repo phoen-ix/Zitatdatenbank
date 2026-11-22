@@ -11,7 +11,7 @@ Extracted 2026-10-31 from:
 - forms, buttons, confirms, menus: `grep -rnE '<form|<button|data-confirm|data-autosubmit|data-bs-toggle' app/templates`
 - messages and error states: `grep -nE "flash\(|errorhandler|abort\(" app/app.py app/routes/*.py`
 
-**141 items (55 route × role cells, 86 features, forms, actions and error states): 119 ✅, 22 ❌ (c).** Roles: guest (not signed in) and admin (the only account type).
+**144 items (55 route × role cells, 89 features, forms, actions and error states): 122 ✅, 22 ❌ (c).** Roles: guest (not signed in) and admin (the only account type).
 Languages: German (default) and English.
 
 ## Routes × roles (breadth: `sweep.spec.ts`)
@@ -90,6 +90,8 @@ walks `app.url_map` in-process (cited as *walk*); `auth.spec.ts` follows a GET a
 | Feature | Test |
 |---|---|
 | Sign in from the navbar, admin links, sign out | ✅ auth › the admin signs in from the navbar and out again |
+| Sign-out ends every session of the admin: a copy of the session from before is refused (X2) | ✅ auth › a copy of the session taken before signing out is refused afterwards |
+| New password (`flask create-admin`) ends the sessions signed in with the old one; old password refused, new one signs in (X2) | ✅ auth › a new password from `flask create-admin` ends the sessions signed in with the old one |
 | Wrong password, unknown user (one message) | ✅ auth › a wrong password or an unknown user is refused with one message |
 | Protected page → login → back to that page (`next`) | ✅ auth › a guest sent to the login page lands on the page they asked for |
 | Protected page as guest: "Bitte melden Sie sich an.", focus on the username | ✅ auth › a guest who opens an admin page is asked to sign in |
@@ -173,4 +175,5 @@ Each action twice on the same page, by mouse and keyboard only; the second time 
 | Item | |
 |---|---|
 | CLI `import-csv` | ✅ auth.setup › seed the demo quotes and sign the admin in (imports the fixtures through it, `docs/seed.ts`) |
-| CLI `import-quotes`, `cleanup-quotes`, `create-admin` (new and password reset), startup auto-import, `entrypoint.sh` extracting `data/data.tar.gz` | ❌ (c) `tests/test_startup.py::test_cli_import_quotes_and_create_admin`, `tests/test_cleanup.py::TestRunFullCleanup::test_cli_command`, `tests/test_startup.py::test_flask_script_runs_cli_commands`, `tests/test_startup.py::test_auto_import_loads_both_sources_into_an_empty_table`, `tests/test_startup.py::test_entrypoint_extracts_the_data_archive`, `tests/test_startup.py::test_entrypoint_stops_on_an_lfs_pointer` (the e2e stack has no `/data` on purpose: the 516k-quote import takes minutes) |
+| CLI `create-admin` (new admin, new password) | ✅ auth › a new password from `flask create-admin` ends the sessions signed in with the old one (`newAdmin()`, support.ts, makes each signing-out test's admin) |
+| CLI `import-quotes`, `cleanup-quotes`, startup auto-import, `entrypoint.sh` extracting `data/data.tar.gz` | ❌ (c) `tests/test_startup.py::test_cli_import_quotes_and_create_admin` (import-quotes), `tests/test_cleanup.py::TestRunFullCleanup::test_cli_command`, `tests/test_startup.py::test_flask_script_runs_cli_commands`, `tests/test_startup.py::test_auto_import_loads_both_sources_into_an_empty_table`, `tests/test_startup.py::test_entrypoint_extracts_the_data_archive`, `tests/test_startup.py::test_entrypoint_stops_on_an_lfs_pointer` (the e2e stack has no `/data` on purpose: the 516k-quote import takes minutes) |

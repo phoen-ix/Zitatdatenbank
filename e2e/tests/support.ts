@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { randomInt } from 'node:crypto'
 import path from 'node:path'
 
@@ -54,11 +55,25 @@ export const test = base.extend<{ problems: string[]; adminPage: Page }>({
 })
 
 /** Sign in on the login page `page` is about to open (`url`, or a protected page that redirects there). */
-export async function login(page: Page, url = '/login', password = ADMIN_PASSWORD): Promise<void> {
+export async function login(page: Page, url = '/login', username = ADMIN_USERNAME, password = ADMIN_PASSWORD): Promise<void> {
   await page.goto(url)
-  await page.getByLabel('Benutzername').fill(ADMIN_USERNAME)
+  await page.getByLabel('Benutzername').fill(username)
   await page.getByLabel('Passwort').fill(password)
   await page.getByRole('button', { name: 'Anmelden' }).click()
+}
+
+/** `flask create-admin` in the stack, as the operator runs it: a new admin, or a new password for one. */
+export function createAdmin(username: string, password: string): void {
+  const web = process.env.DOCS_WEB_CONTAINER ?? 'zitatdatenbank_e2e-web'
+  execFileSync('docker', ['exec', '-u', 'appuser', web, 'flask', 'create-admin', '--username', username, '--password', password])
+}
+
+/** An admin of the test's own, for a test that signs out: a sign-out ends every session of that admin
+ * (owner decision X2), and the stored one (ADMIN_STATE) is every other test's. Password: ADMIN_PASSWORD. */
+export function newAdmin(): string {
+  const username = `admin-${uid()}`
+  createAdmin(username, ADMIN_PASSWORD)
+  return username
 }
 
 export interface NewQuote {

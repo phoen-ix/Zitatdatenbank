@@ -5,7 +5,7 @@ from flask_limiter.util import get_remote_address
 from flask_login import current_user, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from extensions import limiter
+from extensions import db, limiter
 from helpers import _, local_path
 from models import AdminUser
 
@@ -47,5 +47,8 @@ def login():
 
 @auth_bp.route('/logout', methods=['POST'])
 def logout():
+    if current_user.is_authenticated:  # signs this admin out everywhere: other browsers, copied cookies
+        current_user.session_version += 1
+        db.session.commit()
     logout_user()
     return redirect(url_for('main.index'))

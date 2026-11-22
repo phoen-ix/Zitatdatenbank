@@ -1,4 +1,4 @@
-import { addQuotes, ADMIN_PASSWORD, ADMIN_STATE, ADMIN_USERNAME, expect, heading, test, toast, uid } from './support'
+import { addQuotes, ADMIN_PASSWORD, ADMIN_STATE, expect, heading, newAdmin, test, toast, uid } from './support'
 import type { Page } from '@playwright/test'
 
 /* The same thing done twice in a row, by mouse and keyboard alone. Every
@@ -54,10 +54,11 @@ test('on a phone the menu opens, closes, opens again, and opens on the next page
 })
 
 test('sign in and out twice in the same browser', async ({ page }) => {
+  const user = newAdmin() // its own: a sign-out ends every session of the admin
   await page.goto('/')
   for (const _ of [1, 2]) {
     await page.getByRole('link', { name: 'Anmelden' }).click()
-    await page.getByLabel('Benutzername').fill(ADMIN_USERNAME)
+    await page.getByLabel('Benutzername').fill(user)
     await page.getByLabel('Passwort').fill(ADMIN_PASSWORD)
     await page.getByRole('button', { name: 'Anmelden' }).click()
     await heading(page, 'Admin-Dashboard')

@@ -1,12 +1,14 @@
-import { addQuotes, ADMIN_PASSWORD, ADMIN_USERNAME, expect, heading, login, test, toast, uid } from './support'
+import { addQuotes, ADMIN_PASSWORD, createAdmin, expect, heading, login, newAdmin, test, toast, uid } from './support'
 
 /* Sign-in, sign-out and what a guest may not do. Only failed sign-ins count
- * against the limit (10 a minute per address and account, limits.spec.ts). */
+ * against the limit (10 a minute per address and account, limits.spec.ts).
+ * A test that signs out signs in as an admin of its own (newAdmin): a
+ * sign-out ends every session of that admin. */
 
 test('the admin signs in from the navbar and out again', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Anmelden' })).toHaveAttribute('href', '/login')
-  await login(page)
+  await login(page, '/login', newAdmin())
   await heading(page, 'Admin-Dashboard')
   await expect(page.getByRole('link', { name: 'Verwaltung' })).toBeVisible()
   await page.getByRole('button', { name: 'Abmelden' }).click()
@@ -55,8 +57,11 @@ test('a guest cannot change anything by posting to an admin action', async ({ pa
   await expect(page.locator('.quote-text')).toHaveText(`Guarded ${w}`)
 })
 
-test('signed out in another tab, "Löschen" asks to sign in first, then the admin is back and nothing is deleted', async ({ adminPage: page }) => {
+test('signed out in another tab, "Löschen" asks to sign in first, then the admin is back and nothing is deleted', async ({ page }) => {
   const w = uid()
+  const user = newAdmin()
+  await login(page, '/login', user)
+  await heading(page, 'Admin-Dashboard')
   const [id] = await addQuotes(page, [{ text: `Kept ${w}` }])
   await page.goto(`/admin/quotes?q=${w}`)
   const other = await page.context().newPage()
@@ -67,12 +72,44 @@ test('signed out in another tab, "Löschen" asks to sign in first, then the admi
   page.once('dialog', (d) => d.accept())
   await page.locator('tbody tr', { hasText: w }).getByRole('button', { name: 'Löschen' }).click()
   await expect(toast(page)).toContainText('Bitte melden Sie sich an.')
-  await page.getByLabel('Benutzername').fill(ADMIN_USERNAME)
+  await page.getByLabel('Benutzername').fill(user)
   await page.getByLabel('Passwort').fill(ADMIN_PASSWORD)
   await page.getByRole('button', { name: 'Anmelden' }).click()
   await heading(page, 'Admin-Dashboard') // was a 405: `next` pointed at the delete action
   await page.goto(`/quote/${id}`)
   await expect(page.locator('.quote-text')).toHaveText(`Kept ${w}`)
+})
+
+// Owner decision X2 (2026-11-22): the session is a signed cookie; signing out ended only the browser's own copy.
+test('a copy of the session taken before signing out is refused afterwards', async ({ page, browser, baseURL }) => {
+  await login(page, '/login', newAdmin())
+  await heading(page, 'Admin-Dashboard')
+  const copied = await browser.newContext({ baseURL, storageState: await page.context().storageState() })
+  const copy = await copied.newPage()
+  await copy.goto('/admin/quotes')
+  await heading(copy, 'Zitate verwalten')
+  await page.goto('/admin/tags') // the original keeps working beside the copy
+  await heading(page, 'Tags verwalten')
+  await page.getByRole('button', { name: 'Abmelden' }).click()
+  await expect(page.getByRole('link', { name: 'Anmelden' })).toBeVisible()
+  await copy.goto('/admin/quotes')
+  await expect(toast(copy)).toContainText('Bitte melden Sie sich an.')
+  await expect(copy.getByRole('link', { name: 'Verwaltung' })).toBeHidden()
+  await copied.close()
+})
+
+test('a new password from `flask create-admin` ends the sessions signed in with the old one', async ({ page }) => {
+  const user = newAdmin()
+  const password = `new-${uid()}`
+  await login(page, '/login', user)
+  await heading(page, 'Admin-Dashboard')
+  createAdmin(user, password)
+  await page.goto('/admin/quotes')
+  await expect(toast(page)).toContainText('Bitte melden Sie sich an.')
+  await login(page, page.url(), user) // the old password
+  await expect(toast(page)).toContainText('Ungültiger Benutzername oder Passwort.')
+  await login(page, page.url(), user, password)
+  await heading(page, 'Zitate verwalten') // signed in, on the page it asked for
 })
 
 test('a form posted with an expired CSRF token comes back with what was typed; sent again, it is saved', async ({ adminPage: page }) => {

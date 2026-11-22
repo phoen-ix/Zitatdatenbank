@@ -30,7 +30,10 @@ def app():
     )
     limiter.enabled = False
     with _app.app_context():
+        from flask_migrate import stamp
+
         _db.create_all()
+        stamp()  # today's models are the migration head: a CLI test's _migrate_db() must not re-run them
     yield _app
 
 

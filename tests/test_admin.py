@@ -797,3 +797,41 @@ def test_reset_resets_the_saved_theme_while_another_card_is_selected(admin_clien
     admin_client.post('/admin/settings', data={'tab': 'reset_theme', 'theme_name': 'wald'})  # wald: only selected
     assert get_setting('theme_klassisch_color_navbar') is None
     assert get_setting('theme_wald_color_navbar') == '#abcdef'
+
+
+def _fresh(client):
+    """`client`, with no user left in `g` by the last request (the test's app context keeps `g`)."""
+    from flask import g
+
+    g.pop('_login_user', None)
+    return client
+
+
+def _signed_in(client):
+    return _fresh(client).get('/admin/').status_code == 200
+
+
+@pytest.mark.parametrize('end', ['logout', 'create-admin', 'delete'])
+def test_a_session_copied_before_a_logout_reset_or_delete_is_refused(app, client, make_admin, end):
+    """Owner decision X2 (2026-11-22): the session is a signed cookie, so a copy taken before (another browser,
+    a stolen cookie) stayed valid for up to 8 h after the admin signed out or got a new password."""
+    from extensions import db
+    from models import AdminUser
+
+    make_admin(username='admin', password='secret')
+    _fresh(client).post('/login', data={'username': 'admin', 'password': 'secret'})
+    copy = app.test_client()
+    copy.set_cookie('session', client.get_cookie('session').value)
+    _fresh(app.test_client()).post('/login', data={'username': 'admin', 'password': 'secret'})  # elsewhere
+    assert _signed_in(client) and _signed_in(copy) and _signed_in(client)  # normal requests end nothing
+    if end == 'logout':
+        _fresh(client).post('/logout')
+    elif end == 'create-admin':
+        app.test_cli_runner().invoke(args=['create-admin', '--username', 'admin', '--password', 'secret'])
+    else:
+        db.session.delete(AdminUser.query.one())
+        db.session.commit()
+    assert not _signed_in(copy)
+    if end != 'delete':  # signed in again, the new session keeps working
+        _fresh(client).post('/login', data={'username': 'admin', 'password': 'secret'})
+        assert _signed_in(client) and _signed_in(client)

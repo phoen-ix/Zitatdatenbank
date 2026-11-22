@@ -104,7 +104,10 @@ def nl_br_filter(text):
 
 @login_manager.user_loader
 def load_user(user_id):
-    return db.session.get(models.AdminUser, int(user_id))
+    # "<id>:<session version>" (AdminUser.get_id): a session from before a sign-out or a new password is refused.
+    uid, _sep, version = user_id.partition(':')
+    user = db.session.get(models.AdminUser, int(uid))
+    return user if user and str(user.session_version) == version else None
 
 
 @login_manager.unauthorized_handler
@@ -212,10 +215,9 @@ def _migrate_db():
     tables = db.inspect(db.engine).get_table_names()
     if 'quote' in tables and 'alembic_version' not in tables:
         db.create_all()  # tables a very old install may lack; the baseline has them all
-        stamp()
+        stamp(revision='b7ad4755a185')  # the baseline, not the head: the later migrations still run
         logger.info('       Existing database stamped at the baseline migration.')
-    else:
-        upgrade()
+    upgrade()
 
 
 # CLI commands
@@ -269,6 +271,7 @@ def create_admin_cmd(username, password):
     existing = models.AdminUser.query.filter_by(username=username).first()
     if existing:
         existing.password_hash = generate_password_hash(password)
+        existing.session_version += 1  # ends every session signed in with the old password
         db.session.commit()
         click.echo(f'Admin user "{username}" password updated.')
     else:

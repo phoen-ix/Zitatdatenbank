@@ -200,7 +200,8 @@ def test_cli_builds_a_fresh_database_from_the_migrations(tmp_path):
 
 
 def test_cli_stamps_a_database_from_before_the_migrations(tmp_path):
-    """An install whose tables came from create_all keeps its data and is stamped, not re-created."""
+    """An install whose tables came from create_all keeps its data and is stamped, not re-created; the
+    migrations after the baseline still run (stamped at the head, it lacked admin_user.session_version)."""
     from sqlalchemy import create_engine
 
     from extensions import db
@@ -209,6 +210,7 @@ def test_cli_stamps_a_database_from_before_the_migrations(tmp_path):
     db.metadata.create_all(engine)
     with engine.begin() as conn:
         conn.execute(db.text("INSERT INTO quote (text) VALUES ('kept')"))
+        conn.execute(db.text('ALTER TABLE admin_user DROP COLUMN session_version'))  # the baseline's table
     r = _run_cli(
         tmp_path,
         sys.executable,
@@ -225,6 +227,7 @@ def test_cli_stamps_a_database_from_before_the_migrations(tmp_path):
     assert len(_alembic_version(tmp_path / 'cli.db')) == 1
     with sqlite3.connect(tmp_path / 'cli.db') as con:
         assert con.execute('SELECT text FROM quote').fetchall() == [('kept',)]
+        assert con.execute('SELECT username, session_version FROM admin_user').fetchall() == [('cli', 0)]
 
 
 def test_session_cookie_secure_defaults_on_and_can_be_switched_off(tmp_path):

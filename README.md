@@ -157,7 +157,7 @@ Optimiert für 500.000+ Zitate:
 - **X-Frame-Options: DENY**, **X-Content-Type-Options: nosniff**
 - **CSRF**-Schutz auf allen Formularen (Flask-WTF); ein abgelaufenes Formular kommt mit einer Meldung zurück, statt mit einer nackten 400-Seite
 - **Rate-Limiting** bei Login (10 Fehlversuche/Min. je Adresse und Konto; Seitenaufrufe zählen nicht), Suche (30/Min.) und API-Endpunkten (30–60/Min.) mit `X-RateLimit-*`-Headern
-- **Session-Sicherheit:** HttpOnly, SameSite=Lax, Secure-Cookies, 8h Timeout
+- **Session-Sicherheit:** HttpOnly, SameSite=Lax, Secure-Cookies, 8h Timeout; Abmelden und ein neues Passwort beenden alle Sitzungen des Admins
 - **Eingabevalidierung:**
   - numerische Grenzen und Seitenzahl-Begrenzung
   - Hex-Farb-Regex für alle Theme-Overrides, Effektwert-Validierung
@@ -228,7 +228,7 @@ Im Ordner `app/` mit `flask …`, im Docker-Stack mit `docker compose exec web f
 - `flask import-quotes <pfad>`: Zitate aus SQL-Dump importieren
 - `flask import-csv <pfad> --default-tags "tag1,tag2"`: Zitate aus CSV importieren (Spalten: quote, author, category)
 - `flask cleanup-quotes`: Wiki-Markup, abgeschnittene Autoren/Kategorien, nicht-lateinische Schriftzeichen und Duplikate bereinigen
-- `flask create-admin --username X --password Y`: Admin-Benutzer erstellen oder sein Passwort neu setzen
+- `flask create-admin --username X --password Y`: Admin-Benutzer erstellen oder sein Passwort neu setzen (beendet seine Sitzungen)
 
 ## Screenshots
 
@@ -409,7 +409,7 @@ Optimized for 500k+ quotes:
 - **X-Frame-Options: DENY**, **X-Content-Type-Options: nosniff**
 - **CSRF** protection on all forms (Flask-WTF); an expired form comes back with a message instead of a bare 400 page
 - **Rate limiting** on login (10 failed attempts/min per address and account; page views don't count), search (30/min), and API endpoints (30–60/min) with `X-RateLimit-*` headers
-- **Session security:** HttpOnly, SameSite=Lax, Secure cookies, 8h timeout
+- **Session security:** HttpOnly, SameSite=Lax, Secure cookies, 8h timeout; signing out and a new password end all of the admin's sessions
 - **Input validation:**
   - numeric bounds and page clamping
   - hex color regex on all theme overrides, effect value int validation
@@ -480,7 +480,7 @@ Run them in `app/` as `flask …`, or in the Docker stack as `docker compose exe
 - `flask import-quotes <path>`: import quotes from an SQL dump
 - `flask import-csv <path> --default-tags "tag1,tag2"`: import quotes from CSV (columns: quote, author, category)
 - `flask cleanup-quotes`: fix wiki markup, truncated authors/categories, non-Latin scripts, deduplication
-- `flask create-admin --username X --password Y`: create an admin user or reset its password
+- `flask create-admin --username X --password Y`: create an admin user or reset its password (ends its sessions)
 
 ## Screenshots
 

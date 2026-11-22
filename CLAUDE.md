@@ -22,7 +22,8 @@ scripts/e2e.sh [playwright args]        # e.g. --grep backup; ARTIFACTS=dir keep
 ```
 CLI (in `app/`, or `docker compose exec web flask …`): `import-quotes <sql>`,
 `import-csv <csv> --default-tags "a,b"` (columns quote, author, category; category = comma-separated
-tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets an existing password).
+tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets an existing password and ends its
+sessions).
 
 ## Invariants
 - **No `app/__init__.py`:** with it the `flask` script imports `app.app` without `app/` on sys.path
@@ -34,8 +35,9 @@ tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets a
   `flask run`/`flask db …` touch nothing. `FLASK_TESTING=1` skips all of it (tests use create_all).
 - **Schema = Alembic** (`app/migrations/`, baseline `b7ad4755a185`): change a model → in `app/`
   `flask db migrate -m "…"` against a DB at head, review, commit. `_migrate_db()` stamps a DB from before
-  the migrations (tables, no `alembic_version`) and upgrades everything else. env.py ignores the
-  MariaDB-only FULLTEXT indexes and the cleanup's `text_hash` column.
+  the migrations (tables, no `alembic_version`) at the baseline, then upgrades every DB to head (conftest
+  stamps its create_all DB at head). env.py ignores the MariaDB-only FULLTEXT indexes and the cleanup's
+  `text_hash` column.
 - **Tag migration** (`_auto_migrate_tags`) runs whenever quotes exist and the `tags_migrated` Setting
   is unset (fresh install, after restoring a backup without any tags). It only touches quotes *without*
   tags (the SQL import creates German quotes untagged): Deutsch/German/Quelle: Zitatdatenbank + their
@@ -94,6 +96,8 @@ tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets a
   `Cache-Control: no-store`.
 - Performance: keyset pagination (cursor) on browse/admin lists, FastPagination (no COUNT),
   `selectinload(Quote.tags)`, FULLTEXT MATCH on MariaDB (boolean operators stripped), cached tag-name map.
+- Sessions: `AdminUser.get_id()` is `<id>:<session_version>`; logout and a `create-admin` reset raise the version, so
+  every session of that admin ends (a copied cookie too); e2e tests that sign out use `newAdmin()` (support.ts).
 - Security: CSRF on all forms (logout is a POST too), `BEHIND_PROXY=N` → ProxyFix (exactly N hops, per-client limits), 10 failed sign-ins/min per IP + account (POSTs only), search, `/api/random` and `/api/quotes` 30/min, `/api/quotes/<id>` 60/min,
   `X-RateLimit-*` headers, `next` must be a relative path, Referer redirects same-host only, backup
   filenames whitelisted, restore extracts only `dump.sql` and rejects links.
