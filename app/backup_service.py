@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import re
@@ -41,8 +42,7 @@ def _backup_log(level: str, message: str) -> None:
 def run_backup() -> tuple[bool, str]:
     """Create a full backup tar.gz. Returns (True, filename) or (False, error_msg)."""
     ts = datetime.now().strftime('%Y_%m_%d_%H-%M-%S')
-    filename = f'zitate_backup_{ts}.tar.gz'
-    dest = os.path.join(BACKUP_DIR, filename)
+    dest = None
     os.makedirs(BACKUP_DIR, exist_ok=True)
 
     try:
@@ -78,8 +78,16 @@ def run_backup() -> tuple[bool, str]:
                 _backup_log('ERROR', f'mysqldump failed: {err}')
                 return False, 'Database backup failed'
 
-            with tarfile.open(dest, 'w:gz') as tar:
-                tar.add(dump_path, arcname='dump.sql')
+            # A second backup in the same second is _2, _3, ...: never written over another one.
+            for n in itertools.count(1):
+                filename = f'zitate_backup_{ts}{f"_{n}" if n > 1 else ""}.tar.gz'
+                dest = os.path.join(BACKUP_DIR, filename)
+                try:
+                    with tarfile.open(dest, 'x:gz') as tar:
+                        tar.add(dump_path, arcname='dump.sql')
+                    break
+                except FileExistsError:
+                    continue
 
         _backup_log('SUCCESS', f'Backup created: {filename}')
         logger.info('Backup created: %s', filename)
@@ -89,7 +97,7 @@ def run_backup() -> tuple[bool, str]:
         err = str(e)[:300]
         _backup_log('ERROR', err)
         logger.error('Backup failed: %s', err)
-        if os.path.exists(dest):
+        if dest and os.path.exists(dest):
             os.remove(dest)
         return False, err
 

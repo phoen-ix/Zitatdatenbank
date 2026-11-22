@@ -687,3 +687,23 @@ def test_an_expired_quote_form_comes_back_with_what_was_typed(admin_client, app,
     g.pop('_login_user', None)  # the next request is a guest's
     guest = app.test_client().post(url.format(id=q.id), data=typed)
     assert guest.status_code == 302 and 'Typed' not in guest.get_data(as_text=True)
+
+
+def test_two_backups_in_one_second_are_two_files(app, tmp_path, monkeypatch):
+    """The name had seconds only: the second backup overwrote the first while the log listed two."""
+    import subprocess
+    from datetime import datetime
+
+    import backup_service
+
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 6, 15, 8, 0, 0)
+
+    monkeypatch.setattr(backup_service, 'datetime', Frozen)
+    monkeypatch.setattr(backup_service, 'BACKUP_DIR', str(tmp_path))
+    monkeypatch.setattr(backup_service.subprocess, 'run', lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0))
+    names = [backup_service.run_backup()[1] for _ in range(2)]
+    assert names == ['zitate_backup_2026_06_15_08-00-00.tar.gz', 'zitate_backup_2026_06_15_08-00-00_2.tar.gz']
+    assert [b['filename'] for b in backup_service.list_backups()] == names[::-1]  # newest first
