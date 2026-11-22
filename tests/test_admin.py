@@ -30,6 +30,7 @@ def test_login_success(client, app, make_admin):
         follow_redirects=True,
     )
     assert response.status_code == 200
+    assert 'Admin-Dashboard' in response.get_data(as_text=True)
 
 
 def test_login_failure(client, app, make_admin):
@@ -44,6 +45,8 @@ def test_login_failure(client, app, make_admin):
         follow_redirects=True,
     )
     assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert 'Ungültiger Benutzername oder Passwort.' in page and 'Admin-Dashboard' not in page
 
 
 def test_login_checks_a_hash_for_unknown_users(client, app, monkeypatch):
@@ -91,9 +94,11 @@ def test_admin_quotes_list(admin_client, app, make_quote):
 def test_admin_quotes_search(admin_client, app, make_quote):
     with app.app_context():
         make_quote(text='Searchable admin quote')
+        make_quote(text='Other admin quote')
     response = admin_client.get('/admin/quotes?q=Searchable')
     assert response.status_code == 200
-    assert b'Searchable' in response.data
+    assert b'Searchable admin quote' in response.data
+    assert b'Other admin quote' not in response.data
 
 
 def test_admin_add_quote_get(admin_client, app):
@@ -150,6 +155,10 @@ def test_admin_add_quote_empty_text(admin_client, app):
         follow_redirects=True,
     )
     assert response.status_code == 200
+    assert 'Der Zitattext fehlt.' in response.get_data(as_text=True)
+    from models import Quote
+
+    assert Quote.query.count() == 0
 
 
 def test_admin_edit_quote(admin_client, app, make_quote):
@@ -231,6 +240,10 @@ def test_admin_add_duplicate_tag(admin_client, app, make_quote):
             follow_redirects=True,
         )
         assert response.status_code == 200
+        assert 'Tag existiert bereits.' in response.get_data(as_text=True)
+        from models import Tag
+
+        assert Tag.query.filter_by(name='Existing').count() == 1
 
 
 def test_admin_delete_tag(admin_client, app, make_quote):
@@ -307,6 +320,8 @@ def test_admin_backup_create(admin_client, app, tmp_path):
         with app.app_context():
             response = admin_client.post('/admin/backup/create', follow_redirects=True)
             assert response.status_code == 200
+            assert 'Backup fehlgeschlagen: ' in response.get_data(as_text=True)
+            assert list(tmp_path.iterdir()) == []
     finally:
         backup_service.BACKUP_DIR = original
 
@@ -354,14 +369,18 @@ def test_admin_edit_nonexistent_quote(admin_client, app):
     assert response.status_code == 200
 
 
-def test_admin_backup_download_invalid_filename(admin_client, app):
-    response = admin_client.get('/admin/backup/../../etc/passwd/download')
-    assert response.status_code == 404
+def test_admin_backup_routes_take_only_backup_names(admin_client, tmp_path, monkeypatch):
+    """A name with a '/' never reaches the view (the router 404s); this one does, and is refused there."""
+    import backup_service
+    import routes.admin
 
-
-def test_admin_backup_delete_invalid_filename(admin_client, app):
-    response = admin_client.post('/admin/backup/../evil/delete')
-    assert response.status_code == 404
+    monkeypatch.setattr(backup_service, 'BACKUP_DIR', str(tmp_path))
+    monkeypatch.setattr(routes.admin, 'BACKUP_DIR', str(tmp_path))
+    (tmp_path / 'secret.tar.gz').write_bytes(b'not a backup')
+    assert admin_client.get('/admin/backup/secret.tar.gz/download').status_code == 404
+    for action in ('restore', 'delete'):
+        assert admin_client.post(f'/admin/backup/secret.tar.gz/{action}').status_code == 404
+    assert (tmp_path / 'secret.tar.gz').exists()
 
 
 @pytest.mark.parametrize('posted, saved', [('abc', '20'), ('500', '100'), ('1', '5')])
@@ -413,6 +432,7 @@ def test_admin_edit_quote_invalidates_cache(admin_client, app, make_quote):
     with app.app_context():
         q = make_quote(text='Cache test', author='OldAuthor')
         quote_id = q.id
+    assert b'OldAuthor' in admin_client.get('/browse/authors').data  # the author list is cached now
 
     with app.app_context():
         response = admin_client.post(
@@ -425,6 +445,8 @@ def test_admin_edit_quote_invalidates_cache(admin_client, app, make_quote):
             follow_redirects=True,
         )
         assert response.status_code == 200
+    authors = admin_client.get('/browse/authors').data
+    assert b'NewAuthor' in authors and b'OldAuthor' not in authors
 
 
 def test_admin_search_with_special_chars(admin_client, app, make_quote):

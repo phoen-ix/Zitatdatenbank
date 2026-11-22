@@ -35,7 +35,8 @@ def test_browse_filter_by_author(client, app, make_quote):
         make_quote(text='Quote by Schiller', author='Schiller')
     response = client.get('/browse?author=Goethe')
     assert response.status_code == 200
-    assert b'Goethe' in response.data
+    assert b'Quote by Goethe' in response.data
+    assert b'Quote by Schiller' not in response.data
 
 
 def test_browse_filter_by_tag(client, app, make_quote):
@@ -70,6 +71,7 @@ def test_authors_letter_filter(client, app, make_quote):
     response = client.get('/browse/authors?letter=G')
     assert response.status_code == 200
     assert b'Goethe' in response.data
+    assert b'Schiller' not in response.data
 
 
 def test_tags_page(client, app, make_quote):
@@ -102,9 +104,11 @@ def test_search_empty(client, app):
 def test_search_with_query(client, app, make_quote):
     with app.app_context():
         make_quote(text='UniqueSearchTerm in this quote')
+        make_quote(text='Another quote')
     response = client.get('/search?q=UniqueSearchTerm')
     assert response.status_code == 200
-    assert b'UniqueSearchTerm' in response.data
+    assert b'UniqueSearchTerm in this quote' in response.data  # the hit, not the echoed query
+    assert b'Another quote' not in response.data
 
 
 def test_search_no_results(client, app, make_quote):
@@ -112,6 +116,8 @@ def test_search_no_results(client, app, make_quote):
         make_quote(text='Normal quote')
     response = client.get('/search?q=xyznonexistent')
     assert response.status_code == 200
+    assert 'Keine Ergebnisse gefunden.' in response.get_data(as_text=True)
+    assert b'Normal quote' not in response.data
 
 
 def test_quote_detail(client, app, make_quote):
@@ -193,8 +199,7 @@ def test_api_quotes_search(client, app, make_quote):
         make_quote(text='Something else', author='Other')
     response = client.get('/api/quotes?q=meaning')
     data = response.get_json()
-    assert len(data['quotes']) >= 1
-    assert any('meaning' in q['text'].lower() for q in data['quotes'])
+    assert [q['text'] for q in data['quotes']] == ['The meaning of life']
 
 
 def test_api_quotes_pagination(client, app, make_quote):
@@ -371,8 +376,10 @@ def test_search_like_wildcards(client, app, make_quote):
     """LIKE wildcards % and _ should not match everything."""
     with app.app_context():
         make_quote(text='Normal quote')
-    response = client.get('/search?q=%25')  # URL-encoded %
-    assert response.status_code == 200
+    for q in ('%25', '_'):  # URL-encoded %
+        response = client.get(f'/search?q={q}')
+        assert response.status_code == 200
+        assert b'Normal quote' not in response.data
 
 
 def test_api_search_fulltext_operators(client, app, make_quote):
@@ -395,8 +402,8 @@ def test_404_uses_nav_home_key(client, app):
     """404 error page should use the nav_home translation key."""
     response = client.get('/nonexistent-page')
     assert response.status_code == 404
-    # Should show 'Startseite' (de) or 'Home' (en), not raw 'home'
-    assert b'home' not in response.data or b'Startseite' in response.data or b'Home' in response.data
+    # The page's own button, not the navbar's link: 'Startseite' (de), not the raw key
+    assert 'class="btn btn-primary mt-3">Startseite</a>' in response.get_data(as_text=True)
 
 
 def test_nlbr_filter_escapes_xss(client, app, make_quote):
