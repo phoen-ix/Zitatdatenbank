@@ -3,9 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "docs": "playwright test -c playwright.docs.config.ts"
+    "docs": "playwright test -c playwright.docs.config.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1"
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^26.6.6",
+    "eslint": "^10.15.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0"
   }
 }
