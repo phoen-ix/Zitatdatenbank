@@ -18,15 +18,16 @@ async function saveGeneral(page: Page, siteName: string, perPage: string): Promi
 }
 
 test('site name and quotes per page apply to every visitor; an empty name falls back', async ({ page, browser, baseURL }) => {
+  const w = uid()
+  await addQuotes(page, Array.from({ length: 6 }, (_, i) => ({ text: `Per page ${i} ${w}` })))
   await saveGeneral(page, 'Sprüche-Archiv', '5')
   const guest = await (await browser.newContext({ baseURL })).newPage()
   await guest.goto('/browse')
   await expect(guest.locator('.navbar-brand')).toHaveText('Sprüche-Archiv')
   await expect(guest).toHaveTitle('Zitate durchsuchen - Sprüche-Archiv')
   await expect(guest.locator('.main-content .card')).toHaveCount(5)
-  await guest.goto(`/search?q=Wilde`)
-  await expect(guest.locator('.main-content .card').first()).toBeVisible()
-  expect(await guest.locator('.main-content .card').count()).toBeLessThanOrEqual(5)
+  await guest.goto(`/search?q=${w}`)
+  await expect(guest.locator('.main-content .card')).toHaveCount(5) // of 6 hits
 
   await saveGeneral(page, '', '20')
   await expect(page.getByLabel('Seitenname')).toHaveValue('Zitatdatenbank')
@@ -229,8 +230,15 @@ test.describe('backup', () => {
   })
 
   test('unknown or malformed backup names are 404s', async ({ page }) => {
-    for (const name of ['zitate_backup_2000_01_01_00-00-00.tar.gz', 'not-a-backup.tar.gz', '..%2Fapp.py']) {
-      expect((await page.request.get(`/admin/backup/${name}/download`)).status(), name).toBe(404)
+    const web = process.env.DOCS_WEB_CONTAINER ?? 'zitatdatenbank_e2e-web'
+    // a file that is there but not a backup: only the name check refuses it
+    execFileSync('docker', ['exec', web, 'sh', '-c', 'echo private > /backups/not-a-backup.tar.gz'])
+    try {
+      for (const name of ['zitate_backup_2000_01_01_00-00-00.tar.gz', 'not-a-backup.tar.gz', '..%2Fapp.py']) {
+        expect((await page.request.get(`/admin/backup/${name}/download`)).status(), name).toBe(404)
+      }
+    } finally {
+      execFileSync('docker', ['exec', web, 'rm', '-f', '/backups/not-a-backup.tar.gz'])
     }
     await page.goto('/admin/backup')
     const status = await page.evaluate(async () => {
