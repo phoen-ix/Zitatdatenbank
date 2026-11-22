@@ -11,18 +11,18 @@
 
             <div class="mb-3">
                 <label for="text" class="form-label">{{ _('quote_text') }} *</label>
-                <textarea class="form-control" id="text" name="text" rows="5" required>{{ form_data.get('text', '') or (quote.text if quote else '') }}</textarea>
+                <textarea class="form-control" id="text" name="text" rows="5" required>{{ form_data.get('text', '') if form_data else (quote.text if quote else '') }}</textarea>
             </div>
 
             <div class="mb-3">
                 <label for="author" class="form-label">{{ _('author') }}</label>
-                <input type="text" class="form-control" id="author" name="author" maxlength="500" value="{{ form_data.get('author', '') or ((quote.author or '') if quote else '') }}">
+                <input type="text" class="form-control" id="author" name="author" maxlength="500" value="{{ form_data.get('author', '') if form_data else ((quote.author or '') if quote else '') }}">
             </div>
 
             <div class="mb-3">
                 <label for="tags" class="form-label">{{ _('tags') }}</label>
                 <input type="text" class="form-control" id="tags" name="tags"
-                       value="{{ form_data.get('tags', '') or (quote.tags|map(attribute='name')|join(', ') if quote else '') }}"
+                       value="{{ form_data.get('tags', '') if form_data else (quote.tags|map(attribute='name')|join(', ') if quote else '') }}"
                        placeholder="{{ _('tags_help') }}">
                 <div class="form-text">{{ _('tags_help') }}</div>
             </div>

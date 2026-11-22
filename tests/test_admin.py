@@ -651,3 +651,19 @@ def test_only_failed_sign_ins_count_per_address_and_account(app, client, make_ad
         '/login', data={'username': 'admin', 'password': 'secret'}, environ_base={'REMOTE_ADDR': '198.51.100.7'}
     )
     assert elsewhere.headers['Location'] == '/admin/'
+
+
+def _field(page, name):
+    import re
+
+    return re.search(rf'id="{name}"[^>]*value="([^"]*)"', page).group(1)
+
+
+def test_a_refused_edit_keeps_what_the_admin_cleared(admin_client, make_quote):
+    """A blank text refused the edit, and the form refilled the author and tags the admin had just
+    cleared from the database: the next save put them back."""
+    q = make_quote(text='Kept text', author='Old author', tags=['old'])
+    page = admin_client.post(f'/admin/quotes/{q.id}/edit', data={'text': ' ', 'author': '', 'tags': ''})
+    page = page.get_data(as_text=True)
+    assert 'Der Zitattext fehlt.' in page
+    assert (_field(page, 'author'), _field(page, 'tags')) == ('', '')
