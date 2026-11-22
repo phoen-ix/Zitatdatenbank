@@ -92,9 +92,7 @@ def quotes():
 
     query = Quote.query.options(selectinload(Quote.tags))
     if q:
-        from routes.main import _escape_like, _sanitize_fulltext
-
-        like_pattern = f'%{_escape_like(q)}%'
+        from routes.main import _text_matches
 
         # Use cached tag map for fast tag matching
         def _load_tag_map():
@@ -105,15 +103,7 @@ def quotes():
         q_lower = q.lower()
         matching_tag_ids = [tid for tid, name in tag_map if q_lower in name]
 
-        conditions = []
-        if db.engine.dialect.name == 'sqlite':
-            conditions = [Quote.text.ilike(like_pattern), Quote.author.ilike(like_pattern)]
-        else:
-            ft_q = _sanitize_fulltext(q)
-            if ft_q:
-                conditions = [Quote.text.match(ft_q), Quote.author.match(ft_q)]
-            else:
-                conditions = [Quote.text.ilike(like_pattern), Quote.author.ilike(like_pattern)]
+        conditions = _text_matches(q)
 
         if matching_tag_ids:
             tag_subquery = (

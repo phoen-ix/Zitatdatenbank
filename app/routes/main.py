@@ -22,9 +22,13 @@ def _get_per_page() -> int:
         return QUOTES_PER_PAGE
 
 
-def _escape_like(q: str) -> str:
-    """Escape LIKE metacharacters so % and _ are matched literally."""
-    return q.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+def _text_matches(q: str) -> list:
+    """Text or author match `q`: FULLTEXT on MariaDB; else they contain it, % and _ as typed
+    (SQLite's LIKE has no escape character unless the query names one)."""
+    ft_q = _sanitize_fulltext(q) if db.engine.dialect.name != 'sqlite' else ''
+    if ft_q:
+        return [Quote.text.match(ft_q), Quote.author.match(ft_q)]
+    return [Quote.text.icontains(q, autoescape=True), Quote.author.icontains(q, autoescape=True)]
 
 
 def _sanitize_fulltext(q: str) -> str:
@@ -235,8 +239,6 @@ def search():
     if not q:
         return render_template('search_results.html', quotes=[], pagination=None, query='')
 
-    like_pattern = f'%{_escape_like(q)}%'
-
     # Find matching tag IDs from cache (microseconds vs SQL ILIKE scan)
     def _load_tag_map():
         rows = db.session.query(Tag.id, Tag.name).all()
@@ -254,15 +256,7 @@ def search():
         )
         tag_filter = Quote.id.in_(db.session.query(tag_subquery.c.quote_id))
 
-    if db.engine.dialect.name == 'sqlite':
-        conditions = [Quote.text.ilike(like_pattern), Quote.author.ilike(like_pattern)]
-    else:
-        ft_q = _sanitize_fulltext(q)
-        if ft_q:
-            conditions = [Quote.text.match(ft_q), Quote.author.match(ft_q)]
-        else:
-            conditions = [Quote.text.ilike(like_pattern), Quote.author.ilike(like_pattern)]
-
+    conditions = _text_matches(q)
     if tag_filter is not None:
         conditions.append(tag_filter)
 
@@ -334,15 +328,7 @@ def api_quotes():
     if tag:
         query = query.filter(Quote.tags.any(Tag.name == tag))
     if q:
-        like_pat = f'%{_escape_like(q)}%'
-        if db.engine.dialect.name == 'sqlite':
-            query = query.filter(or_(Quote.text.ilike(like_pat), Quote.author.ilike(like_pat)))
-        else:
-            ft_q = _sanitize_fulltext(q)
-            if ft_q:
-                query = query.filter(or_(Quote.text.match(ft_q), Quote.author.match(ft_q)))
-            else:
-                query = query.filter(or_(Quote.text.ilike(like_pat), Quote.author.ilike(like_pat)))
+        query = query.filter(or_(*_text_matches(q)))
 
     query = query.order_by(Quote.id.desc())
 

@@ -523,3 +523,17 @@ def test_500_page_renders_without_the_database(client, app, monkeypatch):
     response = client.get('/credits')
     assert response.status_code == 500
     assert 'Ein interner Fehler ist aufgetreten.' in response.get_data(as_text=True)
+
+
+def test_percent_and_underscore_in_a_search_are_plain_characters(admin_client, make_quote):
+    """SQLite's LIKE has no escape character unless the query names one: '100%' found nothing on the
+    dev server and in these tests."""
+    for text in ['Zu 100% sicher', 'Zu 1000 Prozent sicher', 'snake_case bleibt', 'snakeXcase nicht']:
+        make_quote(text=text)
+    for q, found in [('100%', 'Zu 100% sicher'), ('e_c', 'snake_case bleibt')]:
+        data = admin_client.get('/api/quotes', query_string={'q': q}).get_json()
+        assert [x['text'] for x in data['quotes']] == [found]
+        for url in ('/search', '/admin/quotes'):
+            page = admin_client.get(url, query_string={'q': q}).get_data(as_text=True)
+            hits = [t for t in ('Zu 100% sicher', 'Zu 1000 Prozent', 'snake_case bleibt', 'snakeXcase') if t in page]
+            assert hits == [found], url
