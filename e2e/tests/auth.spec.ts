@@ -1,4 +1,4 @@
-import { addQuotes, ADMIN_PASSWORD, expect, heading, login, test, toast, uid } from './support'
+import { addQuotes, ADMIN_PASSWORD, ADMIN_USERNAME, expect, heading, login, test, toast, uid } from './support'
 
 /* Sign-in, sign-out and what a guest may not do. Only failed sign-ins count
  * against the limit (10 a minute per address and account, limits.spec.ts). */
@@ -55,15 +55,44 @@ test('a guest cannot change anything by posting to an admin action', async ({ pa
   await expect(page.locator('.quote-text')).toHaveText(`Guarded ${w}`)
 })
 
-test('a form posted with an expired CSRF token is reloaded with a message, nothing saved', async ({ adminPage: page }) => {
+test('signed out in another tab, "Löschen" asks to sign in first, then the admin is back and nothing is deleted', async ({ adminPage: page }) => {
+  const w = uid()
+  const [id] = await addQuotes(page, [{ text: `Kept ${w}` }])
+  await page.goto(`/admin/quotes?q=${w}`)
+  const other = await page.context().newPage()
+  await other.goto('/admin/')
+  await other.getByRole('button', { name: 'Abmelden' }).click()
+  await expect(other.getByRole('link', { name: 'Anmelden' })).toBeVisible()
+
+  page.once('dialog', (d) => d.accept())
+  await page.locator('tbody tr', { hasText: w }).getByRole('button', { name: 'Löschen' }).click()
+  await expect(toast(page)).toContainText('Bitte melden Sie sich an.')
+  await page.getByLabel('Benutzername').fill(ADMIN_USERNAME)
+  await page.getByLabel('Passwort').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await heading(page, 'Admin-Dashboard') // was a 405: `next` pointed at the delete action
+  await page.goto(`/quote/${id}`)
+  await expect(page.locator('.quote-text')).toHaveText(`Kept ${w}`)
+})
+
+test('a form posted with an expired CSRF token comes back with what was typed; sent again, it is saved', async ({ adminPage: page }) => {
   const w = uid()
   await page.goto('/admin/quotes/add')
   // the quote form's token; the nav's logout form carries its own
   await page.locator('form', { has: page.getByLabel('Zitattext') }).locator('input[name=csrf_token]').evaluate((el: HTMLInputElement) => (el.value = 'expired'))
-  await page.getByLabel('Zitattext').fill(`Forged ${w}`)
+  await page.getByLabel('Zitattext').fill(`Expired ${w}`)
+  await page.getByLabel('Autor').fill(`Typed ${w}`)
   await page.getByRole('button', { name: 'Speichern' }).click()
   await expect(toast(page)).toContainText('Das Formular war abgelaufen. Bitte noch einmal absenden.')
   await heading(page, 'Zitat hinzufügen')
-  await page.goto(`/admin/quotes?q=${w}`)
-  await expect(page.locator('tbody tr')).toHaveCount(0)
+  await expect(page.getByLabel('Zitattext')).toHaveValue(`Expired ${w}`)
+  await expect(page.getByLabel('Autor')).toHaveValue(`Typed ${w}`)
+  const list = await page.context().newPage()
+  await list.goto(`/admin/quotes?q=${w}`)
+  await expect(list.locator('tbody tr')).toHaveCount(0) // nothing saved yet
+
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  await expect(toast(page)).toContainText('Gespeichert.')
+  await list.reload()
+  await expect(list.locator('tbody tr')).toContainText([`Typed ${w}`])
 })

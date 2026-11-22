@@ -97,6 +97,26 @@ test.describe('quotes', () => {
     await expect(page.locator('.card-body a.badge')).toHaveText([`keep-${w}`, `add-${w}`])
   })
 
+  test('fields cleared before a refused edit stay cleared, and the next save keeps them so', async ({ page }) => {
+    const w = uid()
+    const [id] = await addQuotes(page, [{ text: `Full ${w}`, author: `Gone ${w}`, tags: `gone-${w}` }])
+    await page.goto(`/admin/quotes/${id}/edit`)
+    await page.getByLabel('Zitattext').fill(' ')
+    await page.getByLabel('Autor').fill('')
+    await page.getByLabel('Tags').fill('')
+    await page.getByRole('button', { name: 'Speichern' }).click()
+    await expect(toast(page)).toContainText('Der Zitattext fehlt.')
+    await expect(page.getByLabel('Autor')).toHaveValue('') // not the stored author again
+    await expect(page.getByLabel('Tags')).toHaveValue('')
+    await page.getByLabel('Zitattext').fill(`Bare ${w}`)
+    await page.getByRole('button', { name: 'Speichern' }).click()
+    await expect(toast(page)).toContainText('Gespeichert.')
+    await page.goto(`/quote/${id}`)
+    await expect(page.locator('.quote-text')).toHaveText(`Bare ${w}`)
+    await expect(page.locator('.quote-author')).toHaveText('Unbekannt')
+    await expect(page.locator('.card-body a.badge')).toHaveCount(0)
+  })
+
   test('"Abbrechen" leaves a quote as it was', async ({ page }) => {
     const w = uid()
     const [id] = await addQuotes(page, [{ text: `Untouched ${w}` }])
