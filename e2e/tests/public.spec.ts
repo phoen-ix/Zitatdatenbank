@@ -212,7 +212,10 @@ test.describe('authors and tags', () => {
     for (const n of names) expect(n.trim()).toMatch(/^G/i)
     expect(names.length).toBeLessThan(total)
     await page.getByRole('link', { name: 'Alle', exact: true }).click()
-    await expect(page.getByRole('heading', { name: `Alle Autoren (${total})` })).toBeVisible()
+    await expect(page).not.toHaveURL(/letter=/)
+    // other tests add authors meanwhile: at least the ones counted before
+    const all = Number((await page.getByRole('heading', { name: /^Alle Autoren/ }).innerText()).match(/\((\d+)\)/)![1])
+    expect(all).toBeGreaterThanOrEqual(total)
     await page.getByRole('link', { name: 'J', exact: true }).click()
     await page.getByRole('link', { name: /Johann Wolfgang von Goethe/ }).click()
     await expect(page.getByText('Autor: Johann Wolfgang von Goethe')).toBeVisible()
