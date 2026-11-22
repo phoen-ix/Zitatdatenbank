@@ -15,6 +15,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   workers: 2,
   retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI, // a retry keeps the trace; a test that needed one still fails the run
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     ...devices['Desktop Chrome'],
