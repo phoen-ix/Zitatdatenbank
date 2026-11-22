@@ -99,4 +99,6 @@ tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets a
 - Backups exclude setting/admin_user/backup_log/alembic_version; restore resets `cleanup_version`, and
   `tags_migrated` only when the restored data has no tags.
 - `|nlbr` turns `//` in quote text into `<br>`; the typing animation keeps those breaks.
+- Edit, delete, tag add/delete return to the admin list as it was (search, filter, page): the list page sends
+  its own URL as `next` (edit link, hidden field), `admin._back_to_list()` follows it via `local_path()`.
 - Startup logs numbered steps [1/6]–[6/6] (`docker compose logs -f web`).

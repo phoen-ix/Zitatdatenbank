@@ -19,6 +19,7 @@ from helpers import (
     get_setting,
     get_theme_overrides,
     invalidate_stats_cache,
+    local_path,
     set_setting,
 )
 from models import BackupLog, Quote, Setting, Tag, quote_tags
@@ -54,6 +55,11 @@ def _sync_tags(quote, tag_string):
         if tag not in new_tags:  # "a, b, a" (or "Love, love" on MariaDB) would insert one row twice
             new_tags.append(tag)
     quote.tags = new_tags
+
+
+def _back_to_list(endpoint):
+    """The list as the admin left it (search, filter, page: the page's own `next`, a path on this site only)."""
+    return redirect(local_path(request.values.get('next')) or url_for(endpoint))
 
 
 @admin_bp.route('/')
@@ -188,7 +194,7 @@ def edit_quote(quote_id):
     quote = db.session.get(Quote, quote_id)
     if not quote:
         flash(_('quote_not_found'), 'error')
-        return redirect(url_for('admin.quotes'))
+        return _back_to_list('admin.quotes')
 
     if request.method == 'POST':
         new_text = request.form.get('text', '').strip()
@@ -205,7 +211,7 @@ def edit_quote(quote_id):
         db.session.commit()
         invalidate_stats_cache()
         flash(_('saved'), 'success')
-        return redirect(url_for('admin.quotes'))
+        return _back_to_list('admin.quotes')
 
     return render_template('admin/quote_form.html', quote=quote, form_data={})
 
@@ -218,7 +224,7 @@ def delete_quote(quote_id):
         db.session.commit()
         invalidate_stats_cache()
         flash(_('quote_deleted'), 'success')
-    return redirect(url_for('admin.quotes'))
+    return _back_to_list('admin.quotes')
 
 
 @admin_bp.route('/tags')
@@ -273,7 +279,7 @@ def add_tag():
         except IntegrityError:
             nested.rollback()
             flash(_('tag_exists'), 'error')
-    return redirect(url_for('admin.tags_list'))
+    return _back_to_list('admin.tags_list')
 
 
 @admin_bp.route('/tags/<int:tag_id>/delete', methods=['POST'])
@@ -284,7 +290,7 @@ def delete_tag(tag_id):
         db.session.commit()
         invalidate_stats_cache()
         flash(_('tag_deleted'), 'success')
-    return redirect(url_for('admin.tags_list'))
+    return _back_to_list('admin.tags_list')
 
 
 @admin_bp.route('/settings', methods=['GET', 'POST'])

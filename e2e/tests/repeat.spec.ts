@@ -102,8 +102,8 @@ test.describe('admin', () => {
     const w = uid()
     const [id] = await addQuotes(page, [{ text: `Edit 0 ${w}`, author: `Writer 0 ${w}` }])
     await page.goto('/admin/quotes')
+    await searchFor(page, w)
     for (const n of [1, 2]) {
-      await searchFor(page, w)
       await row(page, w).getByRole('link', { name: 'Bearbeiten' }).click()
       await heading(page, `Zitat bearbeiten #${id}`)
       await expect(page.getByLabel('Zitattext')).toHaveValue(`Edit ${n - 1} ${w}`)
@@ -112,6 +112,7 @@ test.describe('admin', () => {
       await page.getByLabel('Autor').fill(`Writer ${n} ${w}`)
       await page.getByRole('button', { name: 'Speichern' }).click()
       await expect(toast(page)).toContainText('Gespeichert.')
+      await expect(main(page).getByRole('searchbox')).toHaveValue(w) // back on the search it came from
     }
     await page.goto(`/quote/${id}`)
     await expect(page.locator('.quote-text')).toHaveText(`Edit 2 ${w}`)
@@ -134,43 +135,45 @@ test.describe('admin', () => {
     await expect(page.locator('.quote-text')).toHaveText(`Stored ${w}`)
   })
 
-  // Open question D2 (owner): after a delete, does the list come back as the admin left it (search,
-  // page)? Today it drops the search, so the second quote is no longer on the page to delete.
-  test.fixme('two deletes from one search', async ({ page }) => {
+  // Owner decision D2 (2026-11-22): the list comes back as the admin left it (search, page).
+  test('two deletes from one search', async ({ page }) => {
     const w = uid()
     await addQuotes(page, [{ text: `Doomed one ${w}` }, { text: `Doomed two ${w}` }])
     await page.goto(`/admin/quotes?q=${w}`)
     page.on('dialog', (d) => d.accept())
     for (const n of [2, 1]) {
       await row(page, `Doomed ${n === 1 ? 'one' : 'two'} ${w}`).getByRole('button', { name: 'Löschen' }).click()
+      await expect(toast(page)).toContainText('Zitat gelöscht.')
       await expect(page.locator('tbody tr')).toHaveCount(n - 1)
+      await expect(main(page).getByRole('searchbox')).toHaveValue(w)
     }
   })
 
-  test('two tags in a row: the field is empty again after the first', async ({ page }) => {
+  test('two tags in a row: the field is empty again after the first, the filter kept', async ({ page }) => {
     const w = uid()
-    await page.goto('/admin/tags')
-    for (const n of ['one', 'two']) {
-      await page.getByLabel('Tag-Name').fill(`tag-${n}-${w}`)
-      await page.getByRole('button', { name: 'Tag hinzufügen' }).click()
-      await expect(page.getByLabel('Tag-Name')).toHaveValue('') // the page again, empty field
-      await expect(toast(page)).toContainText('Gespeichert.')
-    }
     await page.goto(`/admin/tags?q=${w}`)
-    await expect(page.locator('tbody tr td:nth-child(2)')).toHaveText([`tag-one-${w}`, `tag-two-${w}`])
+    const names = page.locator('tbody tr td:nth-child(2)')
+    await expect(names).toHaveCount(0)
+    for (const added of [[`tag-one-${w}`], [`tag-one-${w}`, `tag-two-${w}`]]) {
+      await page.getByLabel('Tag-Name').fill(added.at(-1)!)
+      await page.getByRole('button', { name: 'Tag hinzufügen' }).click()
+      await expect(toast(page)).toContainText('Gespeichert.')
+      await expect(page.getByLabel('Tag-Name')).toHaveValue('') // the page again, empty field
+      await expect(names).toHaveText(added) // the filtered list again (D2)
+    }
   })
 
-  // Open question D2 (owner): after a tag delete, does the list keep the admin's filter? Today it
-  // drops it, so the second tag is no longer on the page to delete.
-  test.fixme('two tag deletes from one filter', async ({ page }) => {
+  // Owner decision D2 (2026-11-22): the list keeps the admin's filter.
+  test('two tag deletes from one filter', async ({ page }) => {
     const w = uid()
     await addQuotes(page, [{ text: `Tagged ${w}`, tags: `del-one-${w}, del-two-${w}` }])
     await page.goto(`/admin/tags?q=${w}`)
     page.on('dialog', (d) => d.accept())
-    for (const n of ['one', 'two']) {
+    for (const [n, left] of [['one', 1], ['two', 0]] as const) {
       await row(page, `del-${n}-${w}`).getByRole('button', { name: 'Löschen' }).click()
-      await expect(row(page, `del-${n}-${w}`)).toHaveCount(0)
+      await expect(toast(page)).toContainText('Tag gelöscht.')
+      await expect(page.locator('tbody tr')).toHaveCount(left)
+      await expect(page.getByPlaceholder('Tags suchen...')).toHaveValue(w)
     }
-    await expect(page.locator('tbody tr')).toHaveCount(0)
   })
 })

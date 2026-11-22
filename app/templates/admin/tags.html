@@ -2,6 +2,7 @@
 {% block title %}{{ _('admin_tags') }} - {{ site_name }}{% endblock %}
 
 {% block content %}
+{% set here = request.full_path.rstrip('?') %}{# the actions come back to this list as it is #}
 <h2 class="mb-4">{{ _('admin_tags') }}</h2>
 
 <div class="card mb-4">
@@ -11,6 +12,7 @@
     <div class="card-body">
         <form method="POST" action="{{ url_for('admin.add_tag') }}" class="row g-2 align-items-end">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ here }}">
             <div class="col-auto flex-grow-1">
                 <label for="name" class="form-label">{{ _('tag_name') }}</label>
                 <input type="text" class="form-control" id="name" name="name" maxlength="200" required>
@@ -54,6 +56,7 @@
                 <td>
                     <form method="POST" action="{{ url_for('admin.delete_tag', tag_id=tag_id) }}" class="d-inline" data-confirm="{{ _('confirm_delete') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ here }}">
                         <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ _('delete') }}">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>

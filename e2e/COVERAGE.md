@@ -11,7 +11,7 @@ Extracted 2026-10-31 from:
 - forms, buttons, confirms, menus: `grep -rnE '<form|<button|data-confirm|data-autosubmit|data-bs-toggle' app/templates`
 - messages and error states: `grep -nE "flash\(|errorhandler|abort\(" app/app.py app/routes/*.py`
 
-**138 items (55 route × role cells, 83 features, forms, actions and error states): 115 ✅, 23 ❌ (21 (c), 2 (f)).** Roles: guest (not signed in) and admin (the only account type).
+**140 items (55 route × role cells, 85 features, forms, actions and error states): 118 ✅, 22 ❌ (c).** Roles: guest (not signed in) and admin (the only account type).
 Languages: German (default) and English.
 
 ## Routes × roles (breadth: `sweep.spec.ts`)
@@ -109,6 +109,7 @@ walks `app.url_map` in-process (cited as *walk*); `auth.spec.ts` follows a GET a
 | Refused edit keeps the fields the admin cleared; the next save keeps them cleared | ✅ admin › quotes › fields cleared before a refused edit stay cleared, and the next save keeps them so |
 | "Abbrechen" | ✅ admin › quotes › "Abbrechen" leaves a quote as it was |
 | Delete quote: one confirmation, dismissed / accepted | ✅ admin › quotes › delete a quote after one confirmation; dismissing it keeps the quote |
+| Edit, delete, tag add and delete return to the list as the admin left it (search, filter, page); never off-site | ✅ repeat › admin › two edits in a row, two deletes from one search, two tags in a row, two tag deletes from one filter; off-site `next` ❌ (c) `tests/test_admin.py::test_edit_delete_and_tags_never_return_off_site` |
 | Admin search (text, author, tag), numbered pages of 50 | ✅ admin › quotes › the admin search finds text, authors and tags and pages 50 at a time |
 | All quotes: cursor pages of 50, count | ✅ admin › quotes › all quotes page 50 at a time with Weiter and Zurück (cursor pages) |
 | Edit an unknown quote number | ✅ admin › quotes › an unknown quote number sends the editor back to the list |
@@ -160,9 +161,9 @@ Each action twice on the same page, by mouse and keyboard only; the second time 
 | Two quotes through the form | ✅ repeat › admin › two quotes in a row through the form: the second form starts empty |
 | Two edits of one quote | ✅ repeat › admin › two edits in a row: the second form shows the first edit |
 | "Abbrechen", then the editor again | ✅ repeat › admin › "Abbrechen" twice: the editor shows the stored quote again, not the abandoned typing |
-| Two deletes from one search | ❌ (f) D2: does the list come back as the admin left it? (repeat › admin › two deletes from one search) |
-| Two tags in a row | ✅ repeat › admin › two tags in a row: the field is empty again after the first |
-| Two tag deletes from one filter | ❌ (f) D2 (repeat › admin › two tag deletes from one filter) |
+| Two deletes from one search (the list comes back as the admin left it, D2) | ✅ repeat › admin › two deletes from one search |
+| Two tags in a row | ✅ repeat › admin › two tags in a row: the field is empty again after the first, the filter kept |
+| Two tag deletes from one filter | ✅ repeat › admin › two tag deletes from one filter |
 | Colour override, "Zurücksetzen", the same again | ✅ repeat.global › a colour override, "Zurücksetzen", and the same again |
 | Two backups, then both deleted | ✅ repeat.global › two backups in a row are two files, each logged; then both are deleted |
 

@@ -737,3 +737,50 @@ def test_two_backups_in_one_second_are_two_files(app, tmp_path, monkeypatch):
     names = [backup_service.run_backup()[1] for _ in range(2)]
     assert names == ['zitate_backup_2026_06_15_08-00-00.tar.gz', 'zitate_backup_2026_06_15_08-00-00_2.tar.gz']
     assert [b['filename'] for b in backup_service.list_backups()] == names[::-1]  # newest first
+
+
+def _hidden_fields(page, action):
+    """What a browser sends with the form posting to `action`: its hidden fields."""
+    from html import unescape
+    from re import S, escape, findall, search
+
+    form = search(rf'<form method="POST" action="{escape(action)}".*?</form>', page, S).group(0)
+    return {name: unescape(value) for name, value in findall(r'type="hidden" name="(\w+)" value="([^"]*)"', form)}
+
+
+def test_edit_delete_and_tags_return_to_the_list_as_the_admin_left_it(admin_client, make_quote):
+    """Owner decision D2 (2026-11-22): they went back to the bare list, so a second delete from one
+    search began with a new search."""
+    from html import unescape
+    from re import search
+
+    from models import Tag
+
+    kept, doomed = make_quote(text='Listed one', tags=['listed']), make_quote(text='Listed two')
+    quotes = '/admin/quotes?q=Listed&page=1'
+    page = admin_client.get(quotes).get_data(as_text=True)
+    edit = unescape(search(rf'href="(/admin/quotes/{kept.id}/edit[^"]*)"', page).group(1))
+    assert admin_client.post(edit, data={'text': 'Listed one, edited'}).headers['Location'] == quotes
+    delete = f'/admin/quotes/{doomed.id}/delete'
+    assert admin_client.post(delete, data=_hidden_fields(page, delete)).headers['Location'] == quotes
+
+    tags = '/admin/tags?q=list&page=1'
+    page = admin_client.get(tags).get_data(as_text=True)
+    added = admin_client.post('/admin/tags/add', data=_hidden_fields(page, '/admin/tags/add') | {'name': 'listing'})
+    assert added.headers['Location'] == tags
+    delete = f'/admin/tags/{Tag.query.filter_by(name="listed").one().id}/delete'
+    assert admin_client.post(delete, data=_hidden_fields(page, delete)).headers['Location'] == tags
+
+
+@pytest.mark.parametrize('next_url', ['https://evil.example/', '//evil.example/', '/\\evil.example/', 'javascript:x'])
+def test_edit_delete_and_tags_never_return_off_site(admin_client, make_quote, next_url):
+    from urllib.parse import quote
+
+    edited, doomed = make_quote(tags=['offsite']), make_quote()
+    for url, data, back in [
+        (f'/admin/quotes/{edited.id}/edit?next={quote(next_url)}', {'text': 'Edited'}, '/admin/quotes'),
+        (f'/admin/quotes/{doomed.id}/delete', {'next': next_url}, '/admin/quotes'),
+        ('/admin/tags/add', {'name': 'new', 'next': next_url}, '/admin/tags'),
+        (f'/admin/tags/{edited.tags[0].id}/delete', {'next': next_url}, '/admin/tags'),
+    ]:
+        assert admin_client.post(url, data=data).headers['Location'] == back, url
