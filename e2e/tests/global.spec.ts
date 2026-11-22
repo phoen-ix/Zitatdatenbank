@@ -119,6 +119,22 @@ test('customising the current theme overrides a colour; "Zurücksetzen" restores
   expect(await css(page, '.navbar', 'background-color')).toBe('rgb(107, 76, 59)')
 })
 
+// Owner decision D6 (2026-11-22): it reset the card only clicked on, and the saved theme kept its colour.
+test('"Zurücksetzen" resets the saved theme, also while another card is only selected', async ({ page }) => {
+  await themesTab(page)
+  await expect(page.getByLabel('Klassisch')).toBeChecked()
+  await page.locator('.color-hex[data-for=color_navbar]').fill('#123456')
+  await saveTheme(page)
+  await themesTab(page)
+  await page.getByLabel('Wald').check()
+  await page.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await expect(toast(page)).toContainText('Einstellungen gespeichert.')
+  expect(await css(page, '.navbar', 'background-color')).toBe('rgb(107, 76, 59)')
+  await page.getByRole('tab', { name: 'Themen' }).click()
+  await expect(page.getByLabel('Klassisch')).toBeChecked()
+  await expect(page.getByLabel('Navigationsleiste')).toHaveValue('#6b4c3b')
+})
+
 test('switching to a theme drops the colours once saved for it', async ({ page }) => {
   await themesTab(page)
   await page.getByLabel('Wald').check()
@@ -141,7 +157,6 @@ test('switching to a theme drops the colours once saved for it', async ({ page }
 test('"Eigene Farben" builds a theme from the colour fields', async ({ page }) => {
   await themesTab(page)
   await page.getByLabel('Eigene Farben').check()
-  await expect(page.getByRole('button', { name: 'Zurücksetzen' })).toBeHidden()
   await expect(page.locator('#effectsSection')).toBeHidden()
   await page.locator('.color-hex[data-for=color_navbar]').fill('#0a7d3c')
   await page.locator('.color-hex[data-for=color_bg]').fill('#fdfae8')
@@ -152,6 +167,7 @@ test('"Eigene Farben" builds a theme from the colour fields', async ({ page }) =
   await themesTab(page)
   await expect(page.getByLabel('Eigene Farben')).toBeChecked()
   await expect(page.getByLabel('Navigationsleiste')).toHaveValue('#0a7d3c')
+  await expect(page.getByRole('button', { name: 'Zurücksetzen' })).toBeHidden() // no defaults to go back to
 
   await page.getByLabel('Klassisch').check()
   await saveTheme(page)

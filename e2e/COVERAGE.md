@@ -11,7 +11,7 @@ Extracted 2026-10-31 from:
 - forms, buttons, confirms, menus: `grep -rnE '<form|<button|data-confirm|data-autosubmit|data-bs-toggle' app/templates`
 - messages and error states: `grep -nE "flash\(|errorhandler|abort\(" app/app.py app/routes/*.py`
 
-**140 items (55 route × role cells, 85 features, forms, actions and error states): 118 ✅, 22 ❌ (c).** Roles: guest (not signed in) and admin (the only account type).
+**141 items (55 route × role cells, 86 features, forms, actions and error states): 119 ✅, 22 ❌ (c).** Roles: guest (not signed in) and admin (the only account type).
 Languages: German (default) and English.
 
 ## Routes × roles (breadth: `sweep.spec.ts`)
@@ -130,6 +130,7 @@ walks `app.url_map` in-process (cited as *walk*); `auth.spec.ts` follows a GET a
 | Static theme via the card preview; dark theme colours (body, cards, `theme-color`) | ✅ global › a static theme recolours the site; a dark one keeps text readable |
 | Animated theme: body class, typing animation, typing speed, particle count | ✅ global › an animated theme adds its effects, which can be tuned |
 | Colour override of the current theme (picker ↔ hex field, invalid hex ignored), "Zurücksetzen" | ✅ global › customising the current theme overrides a colour; "Zurücksetzen" restores it |
+| "Zurücksetzen" while another card is only selected resets the saved theme (D6) | ✅ global › "Zurücksetzen" resets the saved theme, also while another card is only selected |
 | Invalid colour or effect values posted directly | ❌ (c) `tests/test_admin.py::test_admin_theme_override_validates_color`, `tests/test_admin.py::test_admin_theme_override_validates_effects` |
 | Switching themes drops the new theme's stale overrides | ✅ global › switching to a theme drops the colours once saved for it |
 | "Eigene Farben" (custom theme) | ✅ global › "Eigene Farben" builds a theme from the colour fields |

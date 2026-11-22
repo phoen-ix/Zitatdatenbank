@@ -71,7 +71,7 @@ docker compose up -d
 - **Zitate verwalten:** anlegen, bearbeiten, löschen, suchen.
 - **Tags verwalten:** anlegen und löschen.
 - **Einstellungen → Allgemein:** Seitenname und Zitate pro Seite (5–100).
-- **Einstellungen → Themen:** Theme wählen, Farben und Effekte pro Theme anpassen, **Zurücksetzen** auf die Standardwerte.
+- **Einstellungen → Themen:** Theme wählen, Farben und Effekte pro Theme anpassen, **Zurücksetzen** stellt das gespeicherte Theme auf seine Standardwerte zurück.
 - **Backup:** Datenbank-Dump als `.tar.gz` in `./backups` erstellen, herunterladen, wiederherstellen oder löschen; das Protokoll zeigt die letzten 20 Einträge.
 - **Rückfragen** vor dem Löschen und Wiederherstellen („Wirklich löschen?“).
 
@@ -323,7 +323,7 @@ docker compose up -d
 - **Manage Quotes:** add, edit, delete, search.
 - **Manage Tags:** add and delete.
 - **Settings → General:** site name and quotes per page (5–100).
-- **Settings → Themes:** pick a theme, customize its colors and effects, **Reset to Defaults**.
+- **Settings → Themes:** pick a theme, customize its colors and effects, **Reset to Defaults** returns the saved theme to its defaults.
 - **Backup:** create a database dump as `.tar.gz` in `./backups`, download, restore or delete it; the log shows the last 20 entries.
 - **Confirmations** before deleting and restoring ("Really delete?").
 

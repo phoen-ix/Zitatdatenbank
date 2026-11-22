@@ -51,7 +51,8 @@ tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets a
   one gunicorn worker).
 - Every UI string goes through `_('key')` with both `de` and `en` in translations.py; default language `de`.
 - Theme overrides live in Setting `theme_{name}_{field}`; switching themes deletes the new theme's stale
-  overrides, colors are saved only when customizing the current theme. Validate colors (hex) and effects (int).
+  overrides, colors are saved only when customizing the current theme; "Zurücksetzen" clears the saved theme's,
+  whichever card is selected. Validate colors (hex) and effects (int).
 - `data/data.tar.gz` (~53 MB, Git LFS, `.dockerignore`d) reaches the container only via the `./data`
   bind mount; entrypoint.sh extracts it and exits with a hint if it is an LFS pointer.
 - **Docs/e2e stacks:** compose project `zitatdatenbank_docs` (tour) / `zitatdatenbank_e2e`, never the

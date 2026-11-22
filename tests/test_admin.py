@@ -784,3 +784,16 @@ def test_edit_delete_and_tags_never_return_off_site(admin_client, make_quote, ne
         (f'/admin/tags/{edited.tags[0].id}/delete', {'next': next_url}, '/admin/tags'),
     ]:
         assert admin_client.post(url, data=data).headers['Location'] == back, url
+
+
+def test_reset_resets_the_saved_theme_while_another_card_is_selected(admin_client):
+    """Owner decision D6 (2026-11-22): "Zurücksetzen" reset the card the admin had only clicked on (the page
+    posted its name), and the page came back with the saved theme's colours unchanged."""
+    from helpers import get_setting, set_setting
+
+    set_setting('theme_name', 'klassisch')
+    set_setting('theme_klassisch_color_navbar', '#123456')
+    set_setting('theme_wald_color_navbar', '#abcdef')
+    admin_client.post('/admin/settings', data={'tab': 'reset_theme', 'theme_name': 'wald'})  # wald: only selected
+    assert get_setting('theme_klassisch_color_navbar') is None
+    assert get_setting('theme_wald_color_navbar') == '#abcdef'

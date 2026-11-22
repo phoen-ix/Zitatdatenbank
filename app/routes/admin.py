@@ -349,7 +349,8 @@ def settings():
             flash(_('settings_saved'), 'success')
 
         elif tab == 'reset_theme':
-            theme_name = request.form.get('theme_name', '')
+            # The saved, active theme (owner decision D6), never a card the admin has only clicked on.
+            theme_name = get_setting('theme_name', DEFAULT_THEME)
             if theme_name in THEMES:
                 rows = Setting.query.filter(Setting.key.like(f'theme_{theme_name}_%')).all()
                 for row in rows:
