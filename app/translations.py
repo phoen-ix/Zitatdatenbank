@@ -80,6 +80,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     },
     'tag_deleted': {'de': 'Tag gelöscht.', 'en': 'Tag deleted.'},
     'tag_exists': {'de': 'Tag existiert bereits.', 'en': 'Tag already exists.'},
+    'tag_name_required': {'de': 'Der Tag-Name fehlt.', 'en': 'Tag name is required.'},
     # Settings
     'settings_general': {'de': 'Allgemein', 'en': 'General'},
     'settings_themes': {'de': 'Themen', 'en': 'Themes'},

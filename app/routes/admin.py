@@ -258,21 +258,21 @@ def tags_list():
 @admin_bp.route('/tags/add', methods=['POST'])
 def add_tag():
     name = request.form.get('name', '').strip()[:200]
-    if name:
-        existing = Tag.query.filter_by(name=name).first()
-        if existing:
+    if not name:
+        flash(_('tag_name_required'), 'error')
+    elif Tag.query.filter_by(name=name).first():
+        flash(_('tag_exists'), 'error')
+    else:
+        nested = db.session.begin_nested()
+        try:
+            db.session.add(Tag(name=name))
+            nested.commit()
+            db.session.commit()
+            invalidate_stats_cache()
+            flash(_('saved'), 'success')
+        except IntegrityError:
+            nested.rollback()
             flash(_('tag_exists'), 'error')
-        else:
-            nested = db.session.begin_nested()
-            try:
-                db.session.add(Tag(name=name))
-                nested.commit()
-                db.session.commit()
-                invalidate_stats_cache()
-                flash(_('saved'), 'success')
-            except IntegrityError:
-                nested.rollback()
-                flash(_('tag_exists'), 'error')
     return redirect(url_for('admin.tags_list'))
 
 

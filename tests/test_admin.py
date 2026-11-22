@@ -689,6 +689,14 @@ def test_an_expired_quote_form_comes_back_with_what_was_typed(admin_client, app,
     assert guest.status_code == 302 and 'Typed' not in guest.get_data(as_text=True)
 
 
+def test_a_tag_name_of_only_spaces_is_refused_with_a_message(admin_client):
+    from models import Tag
+
+    page = admin_client.post('/admin/tags/add', data={'name': '   '}, follow_redirects=True).get_data(as_text=True)
+    assert 'Der Tag-Name fehlt.' in page
+    assert Tag.query.count() == 0
+
+
 def test_two_backups_in_one_second_are_two_files(app, tmp_path, monkeypatch):
     """The name had seconds only: the second backup overwrote the first while the log listed two."""
     import subprocess
