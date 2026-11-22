@@ -18,6 +18,7 @@ flask run
 scripts/docs-screenshots.sh [outdir]    # default docs/screenshots; PORT_BASE=25600
 # e2e suite (e2e/tests, inventory e2e/COVERAGE.md): throwaway stack zitatdatenbank_e2e + Playwright
 scripts/e2e.sh [playwright args]        # e.g. --grep backup; ARTIFACTS=dir keeps report/traces
+(cd e2e && npm run typecheck && npm run lint)   # tsc + eslint (no-floating-promises) over e2e/
 ```
 CLI (in `app/`, or `docker compose exec web flask …`): `import-quotes <sql>`,
 `import-csv <csv> --default-tags "a,b"` (columns quote, author, category; category = comma-separated
@@ -62,7 +63,13 @@ tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets a
   session to `e2e/.auth/`) → `main` (2 workers; every test adds its own quotes/tags with a `uid()` word)
   → `global` (settings, themes, backup/restore; 1 worker) → `limits` (runs into the rate limits, last).
   Every browser of a run shares one IP: only failed sign-ins count (per IP + account), and the
-  suite stays under `/search`'s 30/min before `limits` runs.
+  suite stays under `/search`'s 30/min before `limits` runs. `repeat*.spec.ts` do each action twice in a row.
+- **No step a person would not take** in a test (sleeps, forced clicks, synthetic events, retries that act,
+  page scripts that click or post): `tests/test_test_hygiene.py` scans every e2e and unit file; a kept use
+  goes on its allowlist with count and reason. A failing test is a product finding, not a test to bend.
+- **Access is tested where it is used:** `tests/test_admin_routes_refuse_guests.py` walks `app.url_map`; a
+  new route refuses guests unless its endpoint is in `PUBLIC` there. Hand-kept lists that copy a registry
+  (tour themes, sweep pages, doc counts) are checked by `tests/test_hand_lists.py`.
 - Demo data = `e2e/docs/fixtures/*.csv` (≤200 rows, sampled from the two real sources, see its README);
   `*.csv` is gitignored everywhere else. Screenshot names are stable once committed; the gallery is
   `docs/screenshots/README.md`.

@@ -3,21 +3,23 @@
 Inventory of every user-facing route, feature, form, action and error state, and the test that covers it
 (`<spec> › [<describe> ›] <title>` for `e2e/tests/<spec>.spec.ts`; `sweep › guest/admin` = the four sweep tests; run with `scripts/e2e.sh`). ❌ rows give one reason: (a) needs hardware or an
 external account, (b) irreversible external effect, (c) covered at another layer (test cited), (d) cannot be
-driven, (e) time-box overrun.
+driven, (e) time-box overrun, (f) waits for an owner decision (named; the test is a `test.fixme`).
+`tests/test_hand_lists.py` checks the counts below and the sweep's page lists against `app.url_map`.
 
 Extracted 2026-10-31 from:
 - routes: `cd app && FLASK_TESTING=1 flask routes` (29 rules)
 - forms, buttons, confirms, menus: `grep -rnE '<form|<button|data-confirm|data-autosubmit|data-bs-toggle' app/templates`
 - messages and error states: `grep -nE "flash\(|errorhandler|abort\(" app/app.py app/routes/*.py`
 
-**122 items (55 route × role cells, 67 features, forms, actions and error states): 115 ✅, 7 ❌, all (c).** Roles: guest (not signed in) and admin (the only account type).
+**138 items (55 route × role cells, 83 features, forms, actions and error states): 115 ✅, 23 ❌ (21 (c), 2 (f)).** Roles: guest (not signed in) and admin (the only account type).
 Languages: German (default) and English.
 
 ## Routes × roles (breadth: `sweep.spec.ts`)
 
 Every page as guest and admin, in German and English: own heading or landmark, no page error, no console
-error (CSP), no 5xx, no failed CSS/JS/font/icon request. Guests' admin routes are checked as 302 to
-`/login?next=…` (one followed in full: `auth.spec.ts › a guest who opens an admin page is asked to sign in`).
+error (CSP), no 5xx, no failed CSS/JS/font/icon request. Every admin rule × method refuses a guest and a session
+whose account is gone, changing nothing, and lets the admin through: `tests/test_admin_routes_refuse_guests.py`
+walks `app.url_map` in-process (cited as *walk*); `auth.spec.ts` follows a GET and a POST in the browser.
 
 | Route | Methods | Guest | Admin |
 |---|---|---|---|
@@ -32,20 +34,20 @@ error (CSP), no 5xx, no failed CSS/JS/font/icon request. Guests' admin routes ar
 | `/login` | POST | ✅ auth › the admin signs in from the navbar and out again | — (signed in: redirect, swept) |
 | `/logout` | POST (GET: 405) | ✅ sweep › guest (405 on GET) | ✅ auth › the admin signs in from the navbar and out again, sweep › admin |
 | `/set-lang/<lang>` | GET | ✅ public › the language switch keeps the page and lasts for the session | ✅ sweep › admin (en) |
-| `/admin/` | GET | ✅ sweep › guest (302) | ✅ sweep › admin |
-| `/admin/quotes` (+ `q`, `cursor`) | GET | ✅ sweep › guest (302) | ✅ sweep › admin |
-| `/admin/quotes/add` | GET, POST | ✅ sweep › guest (302) | ✅ admin › quotes › add a quote with author and tags; it shows in the list and on the site |
-| `/admin/quotes/<id>/edit` | GET, POST | ✅ sweep › guest (302) | ✅ admin › quotes › edit a quote: new text, author and tags; a blank text keeps the old one |
-| `/admin/quotes/<id>/delete` | POST | ✅ auth › a guest cannot change anything by posting to an admin action | ✅ admin › quotes › delete a quote after one confirmation; dismissing it keeps the quote |
-| `/admin/tags` (+ `q`, `page`) | GET | ✅ sweep › guest (302) | ✅ sweep › admin |
-| `/admin/tags/add` | POST | ✅ (same `before_request` guard as every admin route; auth › a guest cannot change anything by posting to an admin action) | ✅ admin › tags › add a tag; a duplicate is refused; the filter finds it; delete it |
-| `/admin/tags/<id>/delete` | POST | ✅ (guard, see above) | ✅ admin › tags › add a tag; a duplicate is refused; the filter finds it; delete it |
-| `/admin/settings` | GET, POST | ✅ sweep › guest (302) | ✅ global › site name and quotes per page apply to every visitor; an empty name falls back |
-| `/admin/backup` | GET | ✅ sweep › guest (302) | ✅ sweep › admin |
-| `/admin/backup/create` | POST | ✅ (guard, see above) | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
-| `/admin/backup/<f>/download` | GET | ✅ (guard, see above) | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
-| `/admin/backup/<f>/restore` | POST | ✅ (guard, see above) | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
-| `/admin/backup/<f>/delete` | POST | ✅ (guard, see above) | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
+| `/admin/` | GET | ❌ (c) walk | ✅ sweep › admin |
+| `/admin/quotes` (+ `q`, `cursor`) | GET | ❌ (c) walk | ✅ sweep › admin |
+| `/admin/quotes/add` | GET, POST | ❌ (c) walk | ✅ admin › quotes › add a quote with author and tags; it shows in the list and on the site |
+| `/admin/quotes/<id>/edit` | GET, POST | ❌ (c) walk | ✅ admin › quotes › edit a quote: new text, author and tags; a blank text keeps the old one |
+| `/admin/quotes/<id>/delete` | POST | ✅ auth › a guest cannot change anything by posting to an admin action, auth › signed out in another tab, "Löschen" asks to sign in first, then the admin is back and nothing is deleted | ✅ admin › quotes › delete a quote after one confirmation; dismissing it keeps the quote |
+| `/admin/tags` (+ `q`, `page`) | GET | ❌ (c) walk | ✅ sweep › admin |
+| `/admin/tags/add` | POST | ❌ (c) walk | ✅ admin › tags › add a tag; a duplicate is refused; the filter finds it; delete it |
+| `/admin/tags/<id>/delete` | POST | ❌ (c) walk | ✅ admin › tags › add a tag; a duplicate is refused; the filter finds it; delete it |
+| `/admin/settings` | GET, POST | ✅ auth › a guest who opens an admin page is asked to sign in (GET; POST: walk) | ✅ global › site name and quotes per page apply to every visitor; an empty name falls back |
+| `/admin/backup` | GET | ❌ (c) walk | ✅ sweep › admin |
+| `/admin/backup/create` | POST | ❌ (c) walk | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
+| `/admin/backup/<f>/download` | GET | ❌ (c) walk | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
+| `/admin/backup/<f>/restore` | POST | ❌ (c) walk | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
+| `/admin/backup/<f>/delete` | POST | ❌ (c) walk | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
 | `/api/random` | GET | ✅ api › GET /api/random returns one quote, with rate-limit headers and no CSP | — (same for everyone) |
 | `/api/quotes` | GET | ✅ api › GET /api/quotes filters by author, tag and text, pages, and caps per_page | — |
 | `/api/quotes/<id>` | GET | ✅ api › GET /api/quotes/<id> returns the quote; unknown ids and routes are JSON 404s | — |
@@ -93,7 +95,8 @@ error (CSP), no 5xx, no failed CSS/JS/font/icon request. Guests' admin routes ar
 | Protected page as guest: "Bitte melden Sie sich an.", focus on the username | ✅ auth › a guest who opens an admin page is asked to sign in |
 | `next` pointing elsewhere (`https://…`, `javascript:`) is ignored | ❌ (c) `tests/test_admin.py::test_login_open_redirect_blocked`, `tests/test_routes.py::test_login_javascript_redirect_blocked` |
 | Guest posting to an admin action | ✅ auth › a guest cannot change anything by posting to an admin action |
-| Expired/invalid CSRF token | ✅ auth › a form posted with an expired CSRF token is reloaded with a message, nothing saved |
+| Signed out in another tab, an admin action → sign in → back on a page (not the action's 405), nothing changed | ✅ auth › signed out in another tab, "Löschen" asks to sign in first, then the admin is back and nothing is deleted |
+| Expired/invalid CSRF token: the quote form comes back with what was typed, nothing saved; sent again, saved | ✅ auth › a form posted with an expired CSRF token comes back with what was typed; sent again, it is saved |
 
 ## Admin: quotes and tags (`admin.spec.ts`, German)
 
@@ -103,12 +106,14 @@ error (CSP), no 5xx, no failed CSS/JS/font/icon request. Guests' admin routes ar
 | Add quote (text, author, tags incl. repeated/blank ones) → list + public page | ✅ admin › quotes › add a quote with author and tags; it shows in the list and on the site |
 | Add quote: empty text blocked by the form, blank text refused, other fields kept | ✅ admin › quotes › a quote needs its text: empty is blocked, blank is refused and the form keeps the rest |
 | Edit quote (text, author, tags added/removed); blank text refused | ✅ admin › quotes › edit a quote: new text, author and tags; a blank text keeps the old one |
+| Refused edit keeps the fields the admin cleared; the next save keeps them cleared | ✅ admin › quotes › fields cleared before a refused edit stay cleared, and the next save keeps them so |
 | "Abbrechen" | ✅ admin › quotes › "Abbrechen" leaves a quote as it was |
 | Delete quote: one confirmation, dismissed / accepted | ✅ admin › quotes › delete a quote after one confirmation; dismissing it keeps the quote |
 | Admin search (text, author, tag), numbered pages of 50 | ✅ admin › quotes › the admin search finds text, authors and tags and pages 50 at a time |
 | All quotes: cursor pages of 50, count | ✅ admin › quotes › all quotes page 50 at a time with Weiter and Zurück (cursor pages) |
 | Edit an unknown quote number | ✅ admin › quotes › an unknown quote number sends the editor back to the list |
 | Add tag, duplicate tag, tag filter, count column, delete tag | ✅ admin › tags › add a tag; a duplicate is refused; the filter finds it; delete it |
+| Tag name of only spaces refused with a message | ❌ (c) `tests/test_admin.py::test_a_tag_name_of_only_spaces_is_refused_with_a_message` |
 | Deleting a tag in use removes it from its quotes | ✅ admin › tags › deleting a tag in use takes it off its quotes |
 | Over-long tag name, tag and author (form maxlength, server cut) | ✅ admin › tags › over-long tag names and authors are cut to their column size, not a server error |
 | Admin tag list pages | ✅ admin › tags › the tag list pages 50 at a time |
@@ -129,7 +134,8 @@ error (CSP), no 5xx, no failed CSS/JS/font/icon request. Guests' admin routes ar
 | "Eigene Farben" (custom theme) | ✅ global › "Eigene Farben" builds a theme from the colour fields |
 | Backup: create, log, download (gzip), restore (confirm dismissed/accepted, later quote gone), delete | ✅ global › backup › create a backup, download it, restore it (later changes are gone), delete it |
 | Backup fails (unwritable `/backups`), restore fails (broken archive) | ✅ global › backup › a backup or restore that fails says why |
-| Unknown/malformed backup names (download 404, delete "Backup nicht gefunden.") | ✅ global › backup › unknown or malformed backup names are 404s |
+| Unknown/malformed backup names (download 404 even for a file that is there, delete "Backup nicht gefunden.") | ✅ global › backup › unknown or malformed backup names are 404s |
+| Two backups in the same second: two files | ❌ (c) `tests/test_admin.py::test_two_backups_in_one_second_are_two_files` (two in a row: repeat.global) |
 | Restore re-runs cleanup / tag migration only for pre-tag backups | ❌ (c) `tests/test_admin.py::test_restore_reruns_tag_migration_only_for_pre_tag_backups` (asserts `cleanup_version` reset and `tags_migrated`) |
 | Database down: 500 page, `/health` 503 | ✅ global › with the database down, pages show the error page and /health reports it |
 
@@ -140,6 +146,25 @@ error (CSP), no 5xx, no failed CSS/JS/font/icon request. Guests' admin routes ar
 | 10 failed sign-ins/min per address + account → message on a working page; the admin still gets in (page views and successful sign-ins: `tests/test_admin.py::test_only_failed_sign_ins_count_per_address_and_account`) | ✅ limits › ten failed sign-ins for one account end on a page that says so; the admin still gets in |
 | Search 30/min → message on a working page | ✅ limits › too many searches end on a page that says so |
 | API 30/min → JSON 429, `X-RateLimit-*`, `Retry-After` | ✅ limits › the API answers 429 with JSON once the limit is used up |
+
+## Done twice in a row (`repeat.spec.ts`; site-wide ones `repeat.global.spec.ts`, project `global`)
+
+Each action twice on the same page, by mouse and keyboard only; the second time shows nothing left over.
+
+| Action | Test |
+|---|---|
+| "Neues Zitat" | ✅ repeat › "Neues Zitat" twice: a fresh page with a quote each time |
+| Search again from the results page | ✅ repeat › a second search from the results page shows only its own hits |
+| Phone menu open, close, open, next page | ✅ repeat › on a phone the menu opens, closes, opens again, and opens on the next page |
+| Sign in and out twice | ✅ repeat › sign in and out twice in the same browser |
+| Two quotes through the form | ✅ repeat › admin › two quotes in a row through the form: the second form starts empty |
+| Two edits of one quote | ✅ repeat › admin › two edits in a row: the second form shows the first edit |
+| "Abbrechen", then the editor again | ✅ repeat › admin › "Abbrechen" twice: the editor shows the stored quote again, not the abandoned typing |
+| Two deletes from one search | ❌ (f) D2: does the list come back as the admin left it? (repeat › admin › two deletes from one search) |
+| Two tags in a row | ✅ repeat › admin › two tags in a row: the field is empty again after the first |
+| Two tag deletes from one filter | ❌ (f) D2 (repeat › admin › two tag deletes from one filter) |
+| Colour override, "Zurücksetzen", the same again | ✅ repeat.global › a colour override, "Zurücksetzen", and the same again |
+| Two backups, then both deleted | ✅ repeat.global › two backups in a row are two files, each logged; then both are deleted |
 
 ## Not in the browser
 
