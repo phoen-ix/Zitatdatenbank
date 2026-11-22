@@ -33,12 +33,14 @@ logger = logging.getLogger(__name__)
 
 
 app = Flask(__name__)
-if os.environ.get('BEHIND_PROXY') == '1':
-    # Trust one reverse proxy's X-Forwarded-* headers so rate limits and
-    # redirects see the real client address and host.
+# BEHIND_PROXY=N: N reverse proxies in front; trust exactly their N X-Forwarded-* entries
+# (counted from the right) so rate limits and redirects see the client and the host it
+# asked for. 0 (default): the peer address.
+_proxy_hops = int(os.environ.get('BEHIND_PROXY') or 0)
+if _proxy_hops:
     from werkzeug.middleware.proxy_fix import ProxyFix
 
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=_proxy_hops, x_proto=_proxy_hops, x_host=_proxy_hops)
 
 _secret = os.environ.get('SECRET_KEY', '')
 if not _secret or _secret == 'change-this-to-a-random-secret-key':

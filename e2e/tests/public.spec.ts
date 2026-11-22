@@ -1,4 +1,4 @@
-import { addQuotes, expect, heading, notLimited, test, uid, unlimited } from './support'
+import { addQuotes, expect, heading, test, uid } from './support'
 import type { Page } from '@playwright/test'
 
 /* Journeys through the public pages, as a guest in the default German UI
@@ -11,11 +11,9 @@ const authorsOnPage = async (page: Page) =>
 const pageInfo = (page: Page) => page.getByRole('navigation', { name: 'Seitennavigation' })
 
 async function search(page: Page, q: string): Promise<void> {
-  await unlimited(page, async () => {
-    await page.goto('/')
-    await page.getByRole('searchbox').fill(q)
-    await page.getByRole('searchbox').press('Enter')
-  })
+  await page.goto('/')
+  await page.getByRole('searchbox').fill(q)
+  await page.getByRole('searchbox').press('Enter')
 }
 
 test.describe('home', () => {
@@ -278,14 +276,11 @@ test.describe('search', () => {
 
   test('the search page has its own form; no hits and an empty query say so', async ({ page }) => {
     const form = page.locator('.main-content form')
-    await unlimited(page, async () => {
-      await page.goto('/search')
-      await notLimited(page)
-      await heading(page, 'Suche')
-      await expect(page.locator('.alert')).toBeHidden()
-      await form.getByRole('searchbox').fill(uid())
-      await form.getByRole('button', { name: 'Suchen' }).click()
-    })
+    await page.goto('/search')
+    await heading(page, 'Suche')
+    await expect(page.locator('.alert')).toBeHidden()
+    await form.getByRole('searchbox').fill(uid())
+    await form.getByRole('button', { name: 'Suchen' }).click()
     await expect(page.getByText('Keine Ergebnisse gefunden.')).toBeVisible()
   })
 
@@ -298,7 +293,7 @@ test.describe('search', () => {
     const nav = pageInfo(page)
     await expect(nav.getByRole('link')).toHaveText([/Zurück/, '1', '2', /Weiter/])
     const second = await nav.getByRole('link', { name: '2', exact: true }).getAttribute('href')
-    await unlimited(page, () => page.goto(second!))
+    await page.goto(second!)
     await expect(cards(page)).toHaveCount(1)
     await expect(page.locator('.quote-text')).toHaveText(`Many hits 20 ${w}`)
     await expect(nav.getByRole('link')).toHaveText([/Zurück/, '1', '2', /Weiter/])

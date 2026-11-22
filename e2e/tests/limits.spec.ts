@@ -1,20 +1,27 @@
-import { expect, RATE_LIMITED, test, toast } from './support'
+import { expect, heading, login, RATE_LIMITED, test, toast, uid } from './support'
 
-/* The per-IP rate limits, run into on purpose. Last project (`limits`): it
- * leaves /login, /search and /api/random blocked for up to a minute. */
+/* The rate limits, run into on purpose. Last project (`limits`): it leaves
+ * /search and /api/random blocked for this address for up to a minute. */
 
 test.describe.configure({ mode: 'serial' })
 
-test('too many sign-in attempts end on a page that says so', async ({ page }) => {
+test('ten failed sign-ins for one account end on a page that says so; the admin still gets in', async ({ page }) => {
+  const user = `nobody-${uid()}` // its own count: only failed sign-ins for this account from here
   await page.goto('/login')
-  await expect(async () => {
-    if (!page.url().endsWith('/login')) await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('admin')
+  for (let i = 0; i < 10; i++) {
+    await page.getByLabel('Benutzername').fill(user)
     await page.getByLabel('Passwort').fill('wrong-password')
     await page.getByRole('button', { name: 'Anmelden' }).click()
-    await expect(toast(page)).toContainText(RATE_LIMITED, { timeout: 100 })
-  }).toPass({ intervals: [100], timeout: 60_000 })
+    await expect(page.getByLabel('Passwort')).toHaveValue('') // the form again
+    await expect(toast(page)).toContainText('Ungültiger Benutzername oder Passwort.')
+  }
+  await page.getByLabel('Benutzername').fill(user)
+  await page.getByLabel('Passwort').fill('wrong-password')
+  await page.getByRole('button', { name: 'Anmelden' }).click()
   await expect(page.getByText('Zufallszitat')).toBeVisible() // a working page, not a redirect loop
+  await expect(toast(page)).toContainText(RATE_LIMITED)
+  await login(page)
+  await heading(page, 'Admin-Dashboard')
 })
 
 test('too many searches end on a page that says so', async ({ page }) => {

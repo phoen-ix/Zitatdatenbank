@@ -137,7 +137,7 @@ error (CSP), no 5xx, no failed CSS/JS/font/icon request. Guests' admin routes ar
 
 | Feature | Test |
 |---|---|
-| Sign-in 10/min → message on a working page | ✅ limits › too many sign-in attempts end on a page that says so |
+| 10 failed sign-ins/min per address + account → message on a working page; the admin still gets in (page views and successful sign-ins: `tests/test_admin.py::test_only_failed_sign_ins_count_per_address_and_account`) | ✅ limits › ten failed sign-ins for one account end on a page that says so; the admin still gets in |
 | Search 30/min → message on a working page | ✅ limits › too many searches end on a page that says so |
 | API 30/min → JSON 429, `X-RateLimit-*`, `Retry-After` | ✅ limits › the API answers 429 with JSON once the limit is used up |
 

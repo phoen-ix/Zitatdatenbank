@@ -625,3 +625,37 @@ def test_theme_colour_labels_are_translated(admin_client):
     settings = admin_client.get('/admin/settings').get_data(as_text=True)
     assert '>Navigationsleiste</label>' in settings and '>Kartenkopf</label>' in settings
     assert '>Bg</label>' not in settings and '>Navbar</label>' not in settings
+
+
+@pytest.fixture
+def limited(app, monkeypatch):
+    """The rate limits on (conftest turns them off), from an empty store."""
+    from extensions import limiter
+
+    monkeypatch.setattr(limiter, 'enabled', True)
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
+def test_only_failed_sign_ins_count_per_address_and_account(app, client, make_admin, limited):
+    """Owner decision X4 (2026-11-22): page views of /login used to count against the 10 a minute,
+    so a signed-out admin opening admin links was locked out without typing a password."""
+    make_admin(username='admin', password='secret')
+    for _ in range(15):
+        assert client.get('/login').status_code == 200
+    for _ in range(3):
+        assert client.post('/login', data={'username': 'admin', 'password': 'secret'}).headers['Location'] == '/admin/'
+        client.post('/logout')
+    for _ in range(10):
+        page = client.post('/login', data={'username': 'Admin ', 'password': 'wrong'}).get_data(as_text=True)
+        assert 'Ungültiger Benutzername oder Passwort.' in page
+    limited_out = client.post('/login', data={'username': 'admin', 'password': 'secret'})
+    assert limited_out.headers['Location'] == '/'
+    assert 'Zu viele Anfragen' in client.get('/').get_data(as_text=True)
+    # Another account from this address, and this account from another address, still get in.
+    assert 'Ungültiger' in client.post('/login', data={'username': 'other', 'password': 'x'}).get_data(as_text=True)
+    elsewhere = app.test_client().post(
+        '/login', data={'username': 'admin', 'password': 'secret'}, environ_base={'REMOTE_ADDR': '198.51.100.7'}
+    )
+    assert elsewhere.headers['Location'] == '/admin/'

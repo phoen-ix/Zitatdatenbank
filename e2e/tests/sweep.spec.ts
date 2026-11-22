@@ -1,4 +1,4 @@
-import { addQuotes, expect, heading, test, toast, uid, unlimited } from './support'
+import { addQuotes, expect, heading, test, toast, uid } from './support'
 import type { Page } from '@playwright/test'
 
 /* Breadth: every page route (flask routes; the JSON ones are in api.spec.ts)
@@ -57,15 +57,9 @@ const ADMIN: [string, (p: Page, l: Labels) => Promise<void>][] = [
   ['/admin/backup', (p, l) => heading(p, l.backup)],
 ]
 
-const LIMITED = /^\/(login|search)\b/
-
 async function visit(page: Page, path: string, check: () => Promise<void>): Promise<void> {
-  const go = async () => {
-    const res = await page.goto(path)
-    expect(res!.status(), path).toBeLessThan(500)
-  }
-  if (LIMITED.test(path)) await unlimited(page, go)
-  else await go()
+  const res = await page.goto(path)
+  expect(res!.status(), path).toBeLessThan(500)
   await check()
 }
 

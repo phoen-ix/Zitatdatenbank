@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_limiter.util import get_remote_address
 from flask_login import current_user, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -14,8 +15,18 @@ auth_bp = Blueprint('auth', __name__)
 _DUMMY_HASH = generate_password_hash('dummy-password')
 
 
+def _address_and_account() -> str:
+    return f'{get_remote_address()} {request.form.get("username", "").strip().lower()}'
+
+
+def _failed(response) -> bool:
+    return response.status_code == 200  # the form again; a sign-in redirects
+
+
+# 10 failed sign-ins a minute per client address and account name (owner decision X4): page
+# views and successful sign-ins never count, and nobody locks the admin out from elsewhere.
 @auth_bp.route('/login', methods=['GET', 'POST'])
-@limiter.limit('10/minute')
+@limiter.limit('10/minute', methods=['POST'], key_func=_address_and_account, deduct_when=_failed)
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('admin.dashboard'))

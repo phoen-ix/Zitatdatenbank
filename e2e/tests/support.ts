@@ -53,28 +53,12 @@ export const test = base.extend<{ problems: string[]; adminPage: Page }>({
   },
 })
 
-/** /login (10 a minute) and /search (30 a minute) are rate-limited per IP, and
- * every browser of the run shares one. A limited request lands on another page
- * with the "too many requests" toast: wait the window out and run `action` again. */
-export async function unlimited(page: Page, action: () => Promise<unknown>): Promise<void> {
-  await expect(async () => {
-    await action()
-    await notLimited(page)
-  }).toPass({ intervals: [5_000], timeout: 90_000 })
-}
-
-/** Inside an unlimited() action: give up this try at once if the last request was limited. */
-export const notLimited = (page: Page) => expect(page.locator('#toastContainer')).not.toContainText(RATE_LIMITED, { timeout: 100 })
-
 /** Sign in on the login page `page` is about to open (`url`, or a protected page that redirects there). */
 export async function login(page: Page, url = '/login', password = ADMIN_PASSWORD): Promise<void> {
-  await unlimited(page, async () => {
-    await page.goto(url)
-    await notLimited(page)
-    await page.getByLabel('Benutzername').fill(ADMIN_USERNAME)
-    await page.getByLabel('Passwort').fill(password)
-    await page.getByRole('button', { name: 'Anmelden' }).click()
-  })
+  await page.goto(url)
+  await page.getByLabel('Benutzername').fill(ADMIN_USERNAME)
+  await page.getByLabel('Passwort').fill(password)
+  await page.getByRole('button', { name: 'Anmelden' }).click()
 }
 
 export interface NewQuote {

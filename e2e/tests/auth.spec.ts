@@ -1,7 +1,7 @@
-import { addQuotes, ADMIN_PASSWORD, expect, heading, login, notLimited, test, toast, uid, unlimited } from './support'
+import { addQuotes, ADMIN_PASSWORD, expect, heading, login, test, toast, uid } from './support'
 
-/* Sign-in, sign-out and what a guest may not do. /login allows 10 requests a
- * minute per IP (page views count): login() waits a full window out. */
+/* Sign-in, sign-out and what a guest may not do. Only failed sign-ins count
+ * against the limit (10 a minute per address and account, limits.spec.ts). */
 
 test('the admin signs in from the navbar and out again', async ({ page }) => {
   await page.goto('/')
@@ -18,13 +18,10 @@ test('the admin signs in from the navbar and out again', async ({ page }) => {
 
 test('a wrong password or an unknown user is refused with one message', async ({ page }) => {
   for (const [user, password] of [['admin', 'wrong-password'], [`nobody-${uid()}`, ADMIN_PASSWORD]]) {
-    await unlimited(page, async () => {
-      await page.goto('/login')
-      await notLimited(page)
-      await page.getByLabel('Benutzername').fill(user)
-      await page.getByLabel('Passwort').fill(password)
-      await page.getByRole('button', { name: 'Anmelden' }).click()
-    })
+    await page.goto('/login')
+    await page.getByLabel('Benutzername').fill(user)
+    await page.getByLabel('Passwort').fill(password)
+    await page.getByRole('button', { name: 'Anmelden' }).click()
     await expect(page).toHaveURL(/\/login$/)
     await expect(toast(page)).toContainText('Ungültiger Benutzername oder Passwort.')
     await expect(page.getByRole('link', { name: 'Verwaltung' })).toBeHidden()
@@ -38,7 +35,7 @@ test('a guest sent to the login page lands on the page they asked for', async ({
 })
 
 test('a guest who opens an admin page is asked to sign in', async ({ page }) => {
-  await unlimited(page, () => page.goto('/admin/settings'))
+  await page.goto('/admin/settings')
   await expect(page).toHaveURL(/\/login\?next=/)
   await expect(toast(page)).toContainText('Bitte melden Sie sich an.')
   await expect(page.getByLabel('Benutzername')).toBeFocused()

@@ -61,8 +61,8 @@ tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets a
 - **E2E suite** (`e2e/playwright.config.ts`): projects `setup` (imports the fixtures, saves the admin
   session to `e2e/.auth/`) → `main` (2 workers; every test adds its own quotes/tags with a `uid()` word)
   → `global` (settings, themes, backup/restore; 1 worker) → `limits` (runs into the rate limits, last).
-  Limits are per IP and every browser of a run shares one: `/login` (10/min, page views count) and
-  `/search` go through `unlimited()` in `e2e/tests/support.ts`, guests' admin routes are checked as 302s.
+  Every browser of a run shares one IP: only failed sign-ins count (per IP + account), and the
+  suite stays under `/search`'s 30/min before `limits` runs.
 - Demo data = `e2e/docs/fixtures/*.csv` (≤200 rows, sampled from the two real sources, see its README);
   `*.csv` is gitignored everywhere else. Screenshot names are stable once committed; the gallery is
   `docs/screenshots/README.md`.
@@ -86,7 +86,7 @@ tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets a
   `Cache-Control: no-store`.
 - Performance: keyset pagination (cursor) on browse/admin lists, FastPagination (no COUNT),
   `selectinload(Quote.tags)`, FULLTEXT MATCH on MariaDB (boolean operators stripped), cached tag-name map.
-- Security: CSRF on all forms (logout is a POST too), `BEHIND_PROXY=1` → ProxyFix (one hop, per-client limits), login 10/min, search, `/api/random` and `/api/quotes` 30/min, `/api/quotes/<id>` 60/min,
+- Security: CSRF on all forms (logout is a POST too), `BEHIND_PROXY=N` → ProxyFix (exactly N hops, per-client limits), 10 failed sign-ins/min per IP + account (POSTs only), search, `/api/random` and `/api/quotes` 30/min, `/api/quotes/<id>` 60/min,
   `X-RateLimit-*` headers, `next` must be a relative path, Referer redirects same-host only, backup
   filenames whitelisted, restore extracts only `dump.sql` and rejects links.
 - Backups exclude setting/admin_user/backup_log/alembic_version; restore resets `cleanup_version`, and
