@@ -347,7 +347,7 @@ async function setTheme(key: string): Promise<void> {
   const page = await open(admin, '/admin/settings')
   await page.getByRole('tab', { name: 'Themes' }).click()
   await page.locator(`#theme_${key}`).check()
-  await page.locator('#themeForm button[type=submit]').click()
+  await page.locator('#themeForm').getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('#toastContainer')).toContainText('Settings saved.')
 }
 
