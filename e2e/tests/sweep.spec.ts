@@ -1,11 +1,12 @@
 import { addQuotes, expect, heading, test, toast, uid } from './support'
 import type { Page } from '@playwright/test'
 
-/* Breadth: every page route (flask routes; the JSON ones are in api.spec.ts)
- * as guest and as admin, in German and English. Each page must show its own
- * heading or landmark; the fixture fails on page errors, console errors (CSP)
- * and 5xx. Guests get a 302 to the login page for every admin route (checked
- * without following it: /login is rate-limited, auth.spec.ts follows one). */
+/* Breadth: every page route (flask routes; the JSON ones are in api.spec.ts;
+ * tests/test_hand_lists.py checks the lists against app.url_map) as guest and
+ * as admin, in German and English. Each page must show its own heading or
+ * landmark; the fixture fails on page errors, console errors (CSP) and 5xx.
+ * That a guest is refused on every admin rule x method is walked in-process
+ * (tests/test_admin_routes_refuse_guests.py); auth.spec.ts follows two. */
 
 const L = {
   de: {
@@ -66,18 +67,12 @@ async function visit(page: Page, path: string, check: () => Promise<void>): Prom
 for (const lang of ['de', 'en'] as const) {
   const l = L[lang]
 
-  test(`guest (${lang}): every public page renders, admin routes redirect to the login`, async ({ page, adminPage }) => {
+  test(`guest (${lang}): every public page renders`, async ({ page, adminPage }) => {
     const [id] = await addQuotes(adminPage, [{ text: `Sweep ${uid()}`, author: 'Oscar Wilde' }])
     if (lang === 'en') await page.goto('/set-lang/en')
     for (const [path, check] of PUBLIC) await visit(page, path.replace('{id}', String(id)), () => check(page, l))
     await visit(page, '/login', () => expect(page.getByLabel(l.user)).toBeVisible())
     expect((await page.request.get('/logout')).status(), 'GET /logout').toBe(405)
-
-    for (const [path] of ADMIN.slice(1)) {
-      const res = await page.request.get(path.replace('{id}', String(id)), { maxRedirects: 0 })
-      expect(res.status(), path).toBe(302)
-      expect(res.headers().location, path).toMatch(/\/login\?next=/)
-    }
   })
 
   test(`admin (${lang}): every page renders, public ones too`, async ({ adminPage: page }) => {
