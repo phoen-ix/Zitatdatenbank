@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 import click
 from flask import Flask, Response, flash, g, jsonify, redirect, render_template, request, session, url_for
+from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from markupsafe import Markup, escape
 from werkzeug.security import generate_password_hash
@@ -155,6 +156,12 @@ def csrf_error_handler(e):
     # A missing or expired token (Flask-WTF: 1 h) is a form opened too long ago: say so and
     # reload it with a fresh token instead of werkzeug's bare English 400 page.
     flash(_('form_expired'), 'error')
+    # The admin's quote form comes back with what was typed, under a fresh token.
+    if current_user.is_authenticated and request.endpoint in ('admin.add_quote', 'admin.edit_quote'):
+        quote_id = request.view_args.get('quote_id')
+        quote = db.session.get(models.Quote, quote_id) if quote_id else None
+        if quote or not quote_id:
+            return render_template('admin/quote_form.html', quote=quote, form_data=request.form), 400
     return redirect(same_site_referrer() or url_for('main.index'))
 
 

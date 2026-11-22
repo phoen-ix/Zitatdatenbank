@@ -667,3 +667,23 @@ def test_a_refused_edit_keeps_what_the_admin_cleared(admin_client, make_quote):
     page = page.get_data(as_text=True)
     assert 'Der Zitattext fehlt.' in page
     assert (_field(page, 'author'), _field(page, 'tags')) == ('', '')
+
+
+@pytest.mark.parametrize('url', ['/admin/quotes/add', '/admin/quotes/{id}/edit'])
+def test_an_expired_quote_form_comes_back_with_what_was_typed(admin_client, app, make_quote, monkeypatch, url):
+    """The message asked to submit again, over an empty form: the typed quote was gone."""
+    from flask import g
+
+    from models import Quote
+
+    q = make_quote(text='Stored text', author='Stored author')
+    monkeypatch.setitem(app.config, 'WTF_CSRF_ENABLED', True)
+    typed = {'csrf_token': 'expired', 'text': 'Typed text', 'author': 'Typed author', 'tags': 'typed'}
+    page = admin_client.post(url.format(id=q.id), data=typed).get_data(as_text=True)
+    assert 'Das Formular war abgelaufen. Bitte noch einmal absenden.' in page
+    assert '>Typed text</textarea>' in page
+    assert (_field(page, 'author'), _field(page, 'tags')) == ('Typed author', 'typed')
+    assert [(x.text, x.author) for x in Quote.query.all()] == [('Stored text', 'Stored author')]
+    g.pop('_login_user', None)  # the next request is a guest's
+    guest = app.test_client().post(url.format(id=q.id), data=typed)
+    assert guest.status_code == 302 and 'Typed' not in guest.get_data(as_text=True)
