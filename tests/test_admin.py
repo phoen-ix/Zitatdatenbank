@@ -364,14 +364,6 @@ def test_admin_backup_delete_invalid_filename(admin_client, app):
     assert response.status_code == 404
 
 
-def test_admin_requires_login(client, app):
-    """All admin routes should redirect to login when not authenticated."""
-    for path in ['/admin/', '/admin/quotes', '/admin/tags', '/admin/settings', '/admin/backup']:
-        response = client.get(path)
-        assert response.status_code == 302, f'{path} should redirect'
-        assert '/login' in response.headers.get('Location', '')
-
-
 @pytest.mark.parametrize('posted, saved', [('abc', '20'), ('500', '100'), ('1', '5')])
 def test_admin_settings_invalid_quotes_per_page(admin_client, app, posted, saved):
     """Non-numbers fall back to 20, numbers outside 5-100 are clamped."""

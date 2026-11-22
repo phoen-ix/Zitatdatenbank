@@ -109,6 +109,9 @@ def load_user(user_id):
 @login_manager.unauthorized_handler
 def unauthorized():
     flash(_('login_required'), 'error')
+    # Only a page can be returned to: an action's URL (delete, ...) answers a GET with 405.
+    if request.method != 'GET':
+        return redirect(url_for('auth.login'))
     # Relative: the login only follows a `next` without a host (request.url has one).
     return redirect(url_for('auth.login', next=request.full_path if request.query_string else request.path))
 
