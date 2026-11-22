@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 
-import { addQuotes, ADMIN_STATE, expect, heading, test, toast, uid } from './support'
+import { addQuotes, ADMIN_STATE, css, expect, heading, postsOf, saveTheme, test, themesTab, toast, uid } from './support'
 import type { Page } from '@playwright/test'
 
 /* Site-wide state: settings, themes, backup and restore. Runs after `main`,
@@ -16,20 +16,6 @@ async function saveGeneral(page: Page, siteName: string, perPage: string): Promi
   await page.getByRole('button', { name: 'Speichern' }).first().click()
   await expect(toast(page)).toContainText('Einstellungen gespeichert.')
 }
-
-async function themesTab(page: Page): Promise<void> {
-  await page.goto('/admin/settings')
-  await page.getByRole('tab', { name: 'Themen' }).click()
-  await expect(page.getByRole('heading', { name: 'Thema auswählen' })).toBeVisible()
-}
-
-async function saveTheme(page: Page): Promise<void> {
-  await page.locator('#themeForm').getByRole('button', { name: 'Speichern' }).click()
-  await expect(toast(page)).toContainText('Einstellungen gespeichert.')
-}
-
-const css = (page: Page, selector: string, prop: string) =>
-  page.locator(selector).first().evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), prop)
 
 test('site name and quotes per page apply to every visitor; an empty name falls back', async ({ page, browser, baseURL }) => {
   await saveGeneral(page, 'Sprüche-Archiv', '5')
@@ -193,8 +179,10 @@ test.describe('backup', () => {
     const w = uid()
     const [id] = await addQuotes(page, [{ text: `After the backup ${w}` }])
     await page.goto('/admin/backup')
+    const posted = postsOf(page)
     page.once('dialog', (d) => d.dismiss())
     await backup.getByRole('button', { name: 'Backup wiederherstellen' }).click()
+    expect(posted).toEqual([]) // dismissed: the form sent nothing
     await expect(page.locator('#toastContainer .toast')).toHaveCount(0)
     expect((await page.goto(`/quote/${id}`))!.status()).toBe(200)
 
@@ -266,6 +254,7 @@ test('with the database down, pages show the error page and /health reports it',
     await expect(page.getByRole('heading', { name: '500' })).toBeVisible()
     await expect(page.getByText('Ein interner Fehler ist aufgetreten.')).toBeVisible()
     await page.getByRole('link', { name: 'Startseite' }).click()
+    await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('heading', { name: '500' })).toBeVisible() // still down: the same page
     const health = await request.get('/health')
     expect(health.status()).toBe(503)

@@ -1,4 +1,4 @@
-import { addQuotes, ADMIN_STATE, expect, heading, test, toast, uid } from './support'
+import { addQuotes, ADMIN_STATE, expect, heading, postsOf, test, toast, uid } from './support'
 import type { Page } from '@playwright/test'
 
 /* The admin's quote and tag management (German UI). Settings, themes and
@@ -137,7 +137,9 @@ test.describe('quotes', () => {
       dialogs.push(d.message())
       return dialogs.length === 1 ? d.dismiss() : d.accept()
     })
+    const posted = postsOf(page)
     await row(page, w).getByRole('button', { name: 'Löschen' }).click()
+    expect(posted).toEqual([]) // dismissed: the form sent nothing
     await expect(row(page, w)).toBeVisible()
     expect(dialogs).toEqual(['Wirklich löschen?'])
 
@@ -170,6 +172,7 @@ test.describe('quotes', () => {
 
     await main(page).getByRole('searchbox').fill(t)
     await main(page).getByRole('button', { name: 'Suchen' }).click()
+    await expect(page).toHaveURL(new RegExp(`q=${t}`))
     await expect(page.locator('tbody tr')).toHaveCount(1)
     await expect(page.locator('tbody tr')).toContainText('By tag')
   })

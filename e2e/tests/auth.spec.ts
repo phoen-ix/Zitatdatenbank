@@ -22,8 +22,8 @@ test('a wrong password or an unknown user is refused with one message', async ({
     await page.getByLabel('Benutzername').fill(user)
     await page.getByLabel('Passwort').fill(password)
     await page.getByRole('button', { name: 'Anmelden' }).click()
-    await expect(page).toHaveURL(/\/login$/)
     await expect(toast(page)).toContainText('Ungültiger Benutzername oder Passwort.')
+    await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByRole('link', { name: 'Verwaltung' })).toBeHidden()
   }
 })

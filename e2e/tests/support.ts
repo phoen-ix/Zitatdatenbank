@@ -101,7 +101,30 @@ export async function apiGet(request: APIRequestContext, url: string, params?: R
   return res
 }
 
+/** The URLs `page` POSTs to from now on: a dismissed confirm must leave it empty. */
+export function postsOf(page: Page): string[] {
+  const posted: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST') posted.push(r.url())
+  })
+  return posted
+}
+
 export const heading = (page: Page, name: string | RegExp) =>
   expect(page.getByRole('heading', { name }).first()).toBeVisible()
 
 export const toast = (page: Page) => page.locator('#toastContainer')
+
+export async function themesTab(page: Page): Promise<void> {
+  await page.goto('/admin/settings')
+  await page.getByRole('tab', { name: 'Themen' }).click()
+  await expect(page.getByRole('heading', { name: 'Thema auswählen' })).toBeVisible()
+}
+
+export async function saveTheme(page: Page): Promise<void> {
+  await page.locator('#themeForm').getByRole('button', { name: 'Speichern' }).click()
+  await expect(toast(page)).toContainText('Einstellungen gespeichert.')
+}
+
+export const css = (page: Page, selector: string, prop: string) =>
+  page.locator(selector).first().evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), prop)
