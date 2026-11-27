@@ -19,7 +19,7 @@ export const RATE_LIMITED = /Zu viele Anfragen|Too many requests/
 /** Every page of a test is watched: an uncaught error, a console error (CSP
  * violations land there), a 5xx response or a failed subresource fails the
  * test. The console's "Failed to load resource" lines are the responses. */
-function watch(context: BrowserContext, problems: string[]): void {
+export function watch(context: BrowserContext, problems: string[]): void {
   const page = (p: Page) => {
     p.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
     p.on('console', (m) => {
