@@ -8,6 +8,11 @@ So this reads EVERY Playwright file and EVERY pytest file, not a list of today's
 workarounds take. A use that stays is in an allowlist with its count and its reason; one that goes away
 must leave the list too. Here, in pytest, because CI and fleet run it on every change; e2e/ has no runner
 of its own outside a stack.
+
+The use cases (e2e/tests/usecases, COVERAGE.c.md) follow a hand-over from one person's browser to the next.
+The older specs put their quotes in through the form's POST and read the admin's work from a stored
+session, so what one person made was rarely what the next one saw: a use-case spec reaches the server only
+through a browser, and imports only its own lib.
 """
 
 from __future__ import annotations
@@ -45,6 +50,22 @@ UNIT_RULES: dict[str, re.Pattern[str]] = {
     'sleep': re.compile(r'\btime\.sleep\(|\bsleep\('),
     'rerun': re.compile(r'pytest\.mark\.flaky|\breruns\s*=|--reruns'),
 }
+
+USECASE_SPECS = sorted((ROOT / 'e2e' / 'tests' / 'usecases').glob('*.spec.ts'))
+USECASE_RULES: dict[str, re.Pattern[str]] = {
+    # The suite's helpers that post, call the API or run in the containers (support.ts, docs/seed.ts).
+    'api-call': re.compile(
+        r'(?<![.\w])(?:fetch|addQuotes|apiGet|apiQuotes|seedQuotes|createAdmin|newAdmin|backdateBackups'
+        r'|execFileSync|execSync|spawnSync)\('
+    ),
+    'request-context': re.compile(r'\.request\b|\brequest\.\w+\('),
+    # A session that was not signed in through the form.
+    'stored-session': re.compile(r'\baddCookies\(|\bstorageState\b|\bADMIN_STATE\b|\badminPage\b'),
+    'other-import': re.compile(r'\bimport\(|\brequire\('),
+}
+# A use case is written against its own helpers and nothing else.
+USECASE_IMPORTS = {'./lib', '@playwright/test'}
+_IMPORT_FROM = re.compile(r'^import\b[^;]*?\bfrom\s+[\'"]([^\'"]+)[\'"]', re.M)
 
 # (file relative to the repo, rule) -> (count, why it is not a workaround).
 E2E_ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
@@ -148,6 +169,11 @@ def _unit_findings(src: str) -> dict[str, int]:
     return {k: v for k, v in found.items() if v}
 
 
+def _usecase_findings(src: str) -> dict[str, int]:
+    found = {name: len(rule.findall(src)) for name, rule in USECASE_RULES.items()}
+    return {k: v for k, v in found.items() if v}
+
+
 def _scan(files, findings) -> dict[tuple[str, str], int]:
     out: dict[tuple[str, str], int] = {}
     for p in files:
@@ -166,6 +192,14 @@ def test_no_playwright_step_a_person_would_not_take():
 def test_no_unit_test_sleeps_or_reruns():
     assert len(UNIT_FILES) >= 9, f'scanned only {len(UNIT_FILES)} files - is the glob still right?'
     assert _scan(UNIT_FILES, _unit_findings) == {k: n for k, (n, _why) in UNIT_ALLOWED.items()}
+
+
+def test_a_use_case_reaches_the_server_only_through_a_browser():
+    assert len(USECASE_SPECS) >= 2, f'found only {len(USECASE_SPECS)} use-case specs - is the glob still right?'
+    assert _scan(USECASE_SPECS, _usecase_findings) == {}
+    for p in USECASE_SPECS:
+        imported = set(_IMPORT_FROM.findall(p.read_text()))
+        assert imported and imported <= USECASE_IMPORTS, (p.name, imported)
 
 
 def test_every_allowlisted_use_has_a_reason():
@@ -238,3 +272,44 @@ def test_the_scan_catches_what_it_is_for():
 """
     assert _e2e_findings(fine) == {}
     assert _unit_findings('def test_restore_reruns_tag_migration(): pass') == {}
+
+
+def test_the_use_case_scan_catches_what_it_is_for():
+    # How the older specs set a hand-over up and read it back, verbatim.
+    assert _usecase_findings('const [id] = await addQuotes(adminPage, [{ text: `Guarded ${w}` }])') == {
+        'api-call': 1,
+        'stored-session': 1,
+    }
+    assert _usecase_findings("test('a guest cannot change anything', async ({ page, adminPage }) => {") == {
+        'stored-session': 1
+    }
+    assert _usecase_findings('test.use({ storageState: ADMIN_STATE })') == {'stored-session': 2}
+    copied = 'const copied = await browser.newContext({ baseURL, storageState: await page.context().storageState() })'
+    assert _usecase_findings(copied) == {'stored-session': 2}
+    assert _usecase_findings("const res = await page.request.get('/admin/', { maxRedirects: 0 })") == {
+        'request-context': 1
+    }
+    assert _usecase_findings("const health = await request.get('/health')") == {'request-context': 1}
+    assert _usecase_findings('const res = await apiGet(request, `/api/quotes/${id}`)') == {'api-call': 1}
+    assert _usecase_findings('createAdmin(user, password)') == {'api-call': 1}
+    assert _usecase_findings("execFileSync('docker', ['exec', '-u', 'root', web, 'chmod', '555', '/backups'])") == {
+        'api-call': 1
+    }
+    forged = "const res = await fetch(`/admin/quotes/${id}/delete`, { method: 'POST', body: new URLSearchParams() })"
+    assert _usecase_findings(forged) == {'api-call': 1}
+    assert _usecase_findings("const head = (await import('node:fs')).readFileSync(await dl.path())") == {
+        'other-import': 1
+    }
+    imports = "import { addQuotes, ADMIN_STATE } from '../support'\nimport type { Page } from '@playwright/test'\n"
+    assert _IMPORT_FROM.findall(imports) == ['../support', '@playwright/test']
+
+    # ... and what a use case is made of.
+    browser_only = """
+  const [id] = await given.quotes(browser, [{ text: `Before ${w}` }])
+  const admin = await browserOf(THE_ADMIN)
+  expect(await asApiClient(`/api/quotes/${id}`)).toEqual({ status: 404 })
+  operator.putBackup(await dl.path(), dl.suggestedFilename())
+"""
+    assert _usecase_findings(browser_only) == {}
+    two_imports = "import type { Page } from '@playwright/test'\n\nimport {\n  THE_ADMIN,\n  given,\n} from './lib'\n"
+    assert _IMPORT_FROM.findall(two_imports) == ['@playwright/test', './lib']
