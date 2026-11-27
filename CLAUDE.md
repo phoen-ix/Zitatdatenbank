@@ -67,9 +67,13 @@ sessions).
   → `global` (settings, themes, backup/restore; 1 worker) → `limits` (runs into the rate limits, last).
   Every browser of a run shares one IP: only failed sign-ins count (per IP + account), and the
   suite stays under `/search`'s 30/min before `limits` runs. `repeat*.spec.ts` do each action twice in a row.
+  `tests/usecases/` follow each hand-over (admin → visitor, API client; operator → admin) from one
+  person's browser to the next (`COVERAGE.c.md`): the admin signs in through the form (`browserOf(THE_ADMIN)`),
+  a spec imports only `./lib`, background quotes come from `given`; no API call, no stored session.
 - **No step a person would not take** in a test (sleeps, forced clicks, synthetic events, retries that act,
   page scripts that click or post): `tests/test_test_hygiene.py` scans every e2e and unit file; a kept use
-  goes on its allowlist with count and reason. A failing test is a product finding, not a test to bend.
+  goes on its allowlist with count and reason. It also holds the use cases to their rules (no API helper,
+  `.request`, `fetch(`, stored session or other import). A failing test is a product finding, not a test to bend.
 - **Access is tested where it is used:** `tests/test_admin_routes_refuse_guests.py` walks `app.url_map`; a
   new route refuses guests unless its endpoint is in `PUBLIC` there. Hand-kept lists that copy a registry
   (tour themes, sweep pages, doc counts) are checked by `tests/test_hand_lists.py`.
@@ -87,7 +91,7 @@ sessions).
 - `app/routes/` - main.py (public pages, `/api/*`, `/health`, `/set-lang/<lang>`), admin.py, auth.py
 - `app/templates/`, `app/static/css/animations.css` (animated themes; honours prefers-reduced-motion)
 - `e2e/` - own Node package: docs tour (`docs/tour.spec.ts`, `docs/seed.ts`, `playwright.docs.config.ts`),
-  e2e suite (`tests/`, `playwright.config.ts`, `COVERAGE.md`)
+  e2e suite (`tests/`, `tests/usecases/`, `playwright.config.ts`, `COVERAGE.md`, `COVERAGE.c.md`)
 
 ## Key patterns
 - Tags: many-to-many via `quote_tags` (ON DELETE CASCADE); German quotes carry Deutsch/German/

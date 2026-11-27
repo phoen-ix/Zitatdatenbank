@@ -5,6 +5,8 @@ Inventory of every user-facing route, feature, form, action and error state, and
 external account, (b) irreversible external effect, (c) covered at another layer (test cited), (d) cannot be
 driven, (e) time-box overrun, (f) waits for an owner decision (named; the test is a `test.fixme`).
 `tests/test_hand_lists.py` checks the counts below and the sweep's page lists against `app.url_map`.
+Hand-overs from one person to the next (admin → visitor, API client; operator → admin; visitor → visitor)
+are part c, `COVERAGE.c.md` (`tests/usecases/`).
 
 Extracted 2026-10-31 from:
 - routes: `cd app && FLASK_TESTING=1 flask routes` (29 rules)
