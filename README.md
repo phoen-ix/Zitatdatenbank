@@ -73,6 +73,7 @@ docker compose up -d
 - **Einstellungen → Allgemein:** Seitenname und Zitate pro Seite (5–100).
 - **Einstellungen → Themen:** Theme wählen, Farben und Effekte pro Theme anpassen, **Zurücksetzen** stellt das gespeicherte Theme auf seine Standardwerte zurück.
 - **Backup:** Datenbank-Dump als `.tar.gz` in `./backups` erstellen, herunterladen, wiederherstellen oder löschen; das Protokoll zeigt die letzten 20 Einträge.
+  Ein heruntergeladenes Backup kommt zurück, indem man die Datei unter ihrem Namen (`zitate_backup_….tar.gz`) nach `./backups` kopiert; dann steht sie in der Liste zum Wiederherstellen.
 - **Rückfragen** vor dem Löschen und Wiederherstellen („Wirklich löschen?“).
 
 ## Themes
@@ -325,6 +326,7 @@ docker compose up -d
 - **Settings → General:** site name and quotes per page (5–100).
 - **Settings → Themes:** pick a theme, customize its colors and effects, **Reset to Defaults** returns the saved theme to its defaults.
 - **Backup:** create a database dump as `.tar.gz` in `./backups`, download, restore or delete it; the log shows the last 20 entries.
+  To restore a downloaded backup, copy the file back into `./backups` under its own name (`zitate_backup_….tar.gz`); it then shows up in the list.
 - **Confirmations** before deleting and restoring ("Really delete?").
 
 ## Themes
