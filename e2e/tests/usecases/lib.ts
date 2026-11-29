@@ -1,21 +1,27 @@
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
-import type { Browser, BrowserContext, Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
 
 import {
   addQuotes,
   ADMIN_PASSWORD,
-  ADMIN_STATE,
   ADMIN_USERNAME,
+  badges,
+  cards,
   css,
   expect,
   heading,
+  inApi,
   login,
+  main,
+  pageNav,
+  row,
   saveTheme,
+  searchSite,
   test as base,
   themesTab,
   toast,
+  total,
   uid,
   watch,
   type NewQuote,
@@ -26,7 +32,7 @@ import {
  * (COVERAGE.c.md).
  *
  * The other specs read what the admin did in the admin's own browser, from a
- * stored session, with the quotes put in through the form's POST: what one
+ * stored session, with the quotes put in through the admin API: what one
  * person produced was rarely what the next one saw (audit 2026-11-22).
  *
  * The rules here, pinned by tests/test_test_hygiene.py:
@@ -38,11 +44,12 @@ import {
  * - The outcome is read on the affected person's screen.
  * - A use-case spec calls no API and imports only `./lib`. Facts a use case is
  *   not about (quotes already on the site) come from `given`, the one place
- *   that posts. Two exceptions, by nature: an API client is a program, so
+ *   that posts. Exceptions, by nature: an API client is a program, so
  *   `asApiClient` reads what the API tells it; the operator works on the
- *   server, so `operator` runs there. */
+ *   server, so `operator` runs there; `keptRows` keeps some rows of a file
+ *   someone downloaded. */
 
-export { css, expect, heading, saveTheme, themesTab, toast, uid }
+export { badges, cards, css, expect, heading, main, pageNav, row, saveTheme, searchSite, themesTab, toast, total, uid }
 
 export interface Person {
   username: string
@@ -75,28 +82,30 @@ export const test = base.extend<{ browserOf: (who?: Person) => Promise<Page> }>(
 /** Background facts: what a use case needs but is not about. Never the act
  * under test, and never the check of its outcome. */
 export const given = {
-  /** Quotes already on the site (the admin form's POST, from the stored admin session); their ids. */
-  quotes: async (browser: Browser, quotes: NewQuote[]): Promise<number[]> => {
-    const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL, storageState: ADMIN_STATE })
-    try {
-      return await addQuotes(await ctx.newPage(), quotes)
-    } finally {
-      await ctx.close()
-    }
-  },
+  /** Quotes already on the site (put in through the admin API); their ids. */
+  quotes: (quotes: NewQuote[]): Promise<number[]> => addQuotes(quotes),
 }
 
 /** What a program reading the public API is told for `path`: its answer is what it sees. */
 export async function asApiClient(path: string): Promise<{ status: number; json: unknown }> {
-  const res = await fetch(new URL(path, test.info().project.use.baseURL))
+  const res = await fetch(new URL(path, base.info().project.use.baseURL))
   return { status: res.status, json: await res.json() }
 }
 
-const WEB = process.env.DOCS_WEB_CONTAINER ?? 'zitatdatenbank_e2e-web'
+/** The rows of a downloaded export that hold `word`, under its header: what someone keeps of a CSV in a
+ * spreadsheet before passing it on. */
+export function keptRows(file: string, word: string): { name: string; mimeType: string; buffer: Buffer } {
+  const [header, ...rows] = readFileSync(file, 'utf8').split('\n')
+  return { name: 'kept.csv', mimeType: 'text/csv', buffer: Buffer.from([header, ...rows.filter((row) => row.includes(word)), ''].join('\n')) }
+}
 
 export const operator = {
+  /** Imports CSV lines on the server's command line (`python -m cli import-csv`), as English quotes. */
+  importCsv: (csv: string): void => {
+    inApi(['sh', '-c', 'cat > /tmp/operator.csv && python -m cli import-csv /tmp/operator.csv --language en --source Operator'], 'appuser', Buffer.from(csv))
+  },
   /** Copies a file into the server's ./backups (the stack's /backups) under `name`. */
   putBackup: (file: string, name: string): void => {
-    execFileSync('docker', ['exec', '-i', WEB, 'sh', '-c', 'cat > "/backups/$0"', name], { input: readFileSync(file) })
+    inApi(['sh', '-c', 'cat > "/backups/$0"', name], 'appuser', readFileSync(file))
   },
 }

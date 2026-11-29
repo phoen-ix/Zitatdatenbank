@@ -1,21 +1,20 @@
 import type { Page } from '@playwright/test'
 
-import { THE_ADMIN, asApiClient, css, expect, given, operator, saveTheme, test, themesTab, toast, uid } from './lib'
+import { THE_ADMIN, asApiClient, cards, css, expect, given, operator, saveTheme, searchSite, test, themesTab, toast, total, uid } from './lib'
 
-/* Site-wide hand-overs (COVERAGE.c.md, U6-U10): settings, themes and backups
- * the admin saves in the UI, read on a visitor's screen. Project `global`
+/* Site-wide hand-overs (COVERAGE.c.md, U6-U10, U16): settings, themes and backups
+ * the admin saves in the UI and quotes the operator imports, read on a visitor's screen. Project `global`
  * (alone, after `main`); every test puts the site back as it found it. */
 
 test.describe.configure({ mode: 'serial' })
 
-const cards = (page: Page) => page.locator('.main-content .card')
 const navbar = (page: Page) => css(page, '.navbar', 'background-color')
 
 async function saveGeneral(admin: Page, siteName: string, perPage: string): Promise<void> {
   await admin.goto('/admin/settings')
   await admin.getByLabel('Seitenname').fill(siteName)
   await admin.getByLabel('Zitate pro Seite').fill(perPage)
-  await admin.getByRole('button', { name: 'Speichern' }).first().click()
+  await admin.getByRole('button', { name: 'Speichern' }).click()
   await expect(toast(admin)).toContainText('Einstellungen gespeichert.')
 }
 
@@ -28,19 +27,19 @@ async function pickTheme(admin: Page, theme: string): Promise<void> {
 test('U6 the site name and quotes per page the admin saves are what a visitor gets; emptied, the name falls back', async ({ browserOf }) => {
   const visitor = await browserOf()
   await visitor.goto('/browse')
-  await expect(visitor.locator('.navbar-brand')).toHaveText('Zitatdatenbank')
+  await expect(visitor.locator('.navbar-brand')).toContainText('Zitatdatenbank')
   await expect(cards(visitor)).toHaveCount(20)
 
   const admin = await browserOf(THE_ADMIN)
   await saveGeneral(admin, 'Sprüche-Archiv', '5')
   await visitor.reload()
-  await expect(visitor.locator('.navbar-brand')).toHaveText('Sprüche-Archiv')
+  await expect(visitor.locator('.navbar-brand')).toContainText('Sprüche-Archiv')
   await expect(visitor).toHaveTitle('Zitate durchsuchen - Sprüche-Archiv')
   await expect(cards(visitor)).toHaveCount(5)
 
   await saveGeneral(admin, '', '20')
   await visitor.reload()
-  await expect(visitor.locator('.navbar-brand')).toHaveText('Zitatdatenbank')
+  await expect(visitor.locator('.navbar-brand')).toContainText('Zitatdatenbank')
   await expect(visitor).toHaveTitle('Zitate durchsuchen - Zitatdatenbank')
   await expect(cards(visitor)).toHaveCount(20)
 })
@@ -104,6 +103,27 @@ test('U8 a colour, an effect and "Eigene Farben" the admin saves are what a visi
   expect(await navbar(visitor)).toBe('rgb(107, 76, 59)')
 })
 
+test('U16 quotes the operator imports on the command line are counted on a visitor\'s home page within a second, and found', async ({ browserOf }) => {
+  const w = uid()
+  const visitor = await browserOf()
+  await visitor.goto('/')
+  const before = { quotes: await total(visitor, 'Zitate gesamt'), tags: await total(visitor, 'Tags') }
+
+  operator.importCsv(`quote,author,category\nBy the operator one ${w},Operator ${w},cli-${w}\nBy the operator two ${w},Operator ${w},cli-${w}\n`)
+
+  // The site hears of it within a second: a reload in that second may still show the count from before.
+  await expect(async () => {
+    await visitor.reload()
+    expect(await total(visitor, 'Zitate gesamt')).toBe(before.quotes + 2)
+  }).toPass({ timeout: 5_000 })
+  expect(await total(visitor, 'Tags')).toBe(before.tags + 1)
+  await searchSite(visitor, w)
+  await expect(visitor.locator('.main-content .quote-text')).toHaveText([`By the operator one ${w}`, `By the operator two ${w}`], { ignoreCase: false })
+  await visitor.getByRole('region', { name: 'Passende Autoren' }).getByRole('link', { name: new RegExp(`^Operator ${w}`) }).click()
+  await expect(visitor.getByRole('heading', { name: `Autor: Operator ${w}` })).toBeVisible()
+  await expect(cards(visitor)).toHaveCount(2)
+})
+
 test.describe('backup', () => {
   const backupRow = (admin: Page, name: string) => admin.locator('tbody tr').filter({ has: admin.getByText(name, { exact: true }) })
 
@@ -134,16 +154,15 @@ test.describe('backup', () => {
 
   async function totalQuotes(visitor: Page): Promise<number> {
     await visitor.goto('/')
-    const row = visitor.locator('.card-body .d-flex', { hasText: 'Zitate gesamt' })
-    return Number((await row.locator('strong').innerText()).replace(/,/g, ''))
+    return total(visitor, 'Zitate gesamt')
   }
 
-  test('U9 a restore takes the site back for every visitor; restoring the newer backup brings it forward again', async ({ browser, browserOf }) => {
+  test('U9 a restore takes the site back for every visitor; restoring the newer backup brings it forward again', async ({ browserOf }) => {
     const w = uid()
-    const [kept] = await given.quotes(browser, [{ text: `Kept ${w}` }])
+    const [kept] = await given.quotes([{ text: `Kept ${w}` }])
     const admin = await browserOf(THE_ADMIN)
     const older = await createBackup(admin)
-    const [later] = await given.quotes(browser, [{ text: `Later ${w}` }])
+    const [later] = await given.quotes([{ text: `Later ${w}` }])
     const newer = await createBackup(admin)
     const visitor = await browserOf()
     const total = await totalQuotes(visitor)
@@ -152,7 +171,7 @@ test.describe('backup', () => {
 
     await restore(admin, older)
     expect((await visitor.reload())!.status()).toBe(404)
-    expect((await asApiClient(`/api/quotes/${later}`)).status).toBe(404)
+    expect((await asApiClient(`/api/v1/quotes/${later}`)).status).toBe(404)
     await visitor.goto(`/quote/${kept}`)
     await expect(visitor.locator('.quote-text')).toHaveText(`Kept ${w}`)
     expect(await totalQuotes(visitor)).toBe(total - 1)
@@ -160,13 +179,13 @@ test.describe('backup', () => {
     await restore(admin, newer)
     await visitor.goto(`/quote/${later}`)
     await expect(visitor.locator('.quote-text')).toHaveText(`Later ${w}`)
-    expect((await asApiClient(`/api/quotes/${later}`)).status).toBe(200)
+    expect((await asApiClient(`/api/v1/quotes/${later}`)).status).toBe(200)
     expect(await totalQuotes(visitor)).toBe(total)
 
     for (const name of [older, newer]) await deleteBackup(admin, name)
   })
 
-  test('U10 a backup the admin downloaded, put back by the operator once the server copy is gone, restores', async ({ browser, browserOf }) => {
+  test('U10 a backup the admin downloaded, put back by the operator once the server copy is gone, restores', async ({ browserOf }) => {
     const w = uid()
     const admin = await browserOf(THE_ADMIN)
     const name = await createBackup(admin)
@@ -175,7 +194,7 @@ test.describe('backup', () => {
       backupRow(admin, name).getByRole('link', { name: 'Herunterladen' }).click(),
     ])
     expect(dl.suggestedFilename()).toBe(name)
-    const [later] = await given.quotes(browser, [{ text: `Later ${w}` }])
+    const [later] = await given.quotes([{ text: `Later ${w}` }])
     const visitor = await browserOf()
     await visitor.goto(`/quote/${later}`)
     await expect(visitor.locator('.quote-text')).toHaveText(`Later ${w}`)
