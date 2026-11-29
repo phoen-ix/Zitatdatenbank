@@ -1,15 +1,15 @@
-# Tooling config (ruff). The app lives flat in app/ (no package), tests in tests/.
+# Tooling config (ruff, pytest). The API lives flat in backend/ (no package) with its tests in backend/tests
+# (own pytest.ini: they need the test database); tests/ holds the checks that need none.
 [tool.ruff]
 target-version = "py315"
 line-length = 120
-src = ["app", "tests"]
-extend-exclude = ["app/migrations/versions"]
+src = ["backend", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
 
-[tool.ruff.lint.per-file-ignores]
-"app/translations.py" = ["E501"]   # one DE/EN string pair per line
-
 [tool.ruff.format]
 quote-style = "single"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

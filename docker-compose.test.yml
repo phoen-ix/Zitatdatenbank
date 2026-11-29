@@ -1,0 +1,14 @@
+# The database for pytest and local development: the `db` service of docker-compose.yml (same image, same
+# server flags), kept in memory and published on 127.0.0.1 only. Started by scripts/test-db.sh under the
+# compose project zitatdatenbank_test.
+services:
+  db:
+    container_name: zitatdatenbank_test-db
+    restart: "no"
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/mysql
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-25610}:3306"
+    healthcheck:
+      start_interval: 1s
