@@ -22,7 +22,7 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 E2E_FILES = sorted(p for p in (ROOT / 'e2e').rglob('*.ts') if 'node_modules' not in p.parts)
-UNIT_FILES = sorted((ROOT / 'tests').rglob('*.py'))
+UNIT_FILES = sorted([*(ROOT / 'tests').rglob('*.py'), *(ROOT / 'backend' / 'tests').rglob('*.py')])
 
 _ACTION = re.compile(
     r'\.(?:click|dblclick|press|fill|type|check|uncheck|selectOption|setInputFiles|pressSequentially|tap|hover'
@@ -35,7 +35,11 @@ _SETS_STATE = re.compile(
 )
 _LEAVE = r'await [\w.]+\.(?:reload|goto|close)\('
 E2E_RULES: dict[str, re.Pattern[str]] = {
-    'wait': re.compile(r'\bwaitForTimeout\(|\bsetTimeout\(|\bsleep\('),
+    # Waiting for time to pass, or for the network or the page to go quiet, instead of for what a person sees.
+    'wait': re.compile(
+        r'\bwaitForTimeout\(|\bsetTimeout\(|\bsleep\(|\bnetworkidle\b|\bwaitForLoadState\(|\bwaitForFunction\('
+        r'|\bnoWaitAfter\b'
+    ),
     'force': re.compile(r'\bforce:\s*true'),
     'dispatch': re.compile(r'\.dispatchEvent\('),
     'focus-blur': re.compile(r'\.(?:focus|blur)\(\)|new FocusEvent\('),
@@ -51,7 +55,7 @@ UNIT_RULES: dict[str, re.Pattern[str]] = {
     'rerun': re.compile(r'pytest\.mark\.flaky|\breruns\s*=|--reruns'),
 }
 
-USECASE_SPECS = sorted((ROOT / 'e2e' / 'tests' / 'usecases').glob('*.spec.ts'))
+USECASE_SPECS = sorted((ROOT / 'e2e').glob('tests/usecases/*.spec.ts'))
 USECASE_RULES: dict[str, re.Pattern[str]] = {
     # The suite's helpers that post, call the API or run in the containers (support.ts, docs/seed.ts).
     'api-call': re.compile(
@@ -69,23 +73,10 @@ _IMPORT_FROM = re.compile(r'^import\b[^;]*?\bfrom\s+[\'"]([^\'"]+)[\'"]', re.M)
 
 # (file relative to the repo, rule) -> (count, why it is not a workaround).
 E2E_ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
-    ('e2e/tests/support.ts', 'page-script-acts'): (
-        1,
-        "addQuotes: a test's own quotes, sent through the admin form's POST with its token; the form itself is "
-        'driven by hand in admin.spec.ts and repeat.spec.ts',
-    ),
     ('e2e/tests/support.ts', 'retry-action'): (
-        1,
-        'apiGet: an API client waiting out a 429 (30 a minute per IP, shared by the whole run); it only reads',
-    ),
-    ('e2e/tests/auth.spec.ts', 'page-script-acts'): (
         2,
-        "a guest's forged POST to an admin action (no UI sends it), and the CSRF token overwritten to stand in "
-        'for its 1 h expiry',
-    ),
-    ('e2e/tests/global.spec.ts', 'page-script-acts'): (
-        1,
-        'a delete for a backup that does not exist: no UI sends it',
+        'apiGet and searchAnswered: a client, and a visitor, waiting out a 429 (limits per address and minute, and '
+        'every browser of a run shares one address); the visitor reloads the page that says "later", as told',
     ),
     ('e2e/tests/global.spec.ts', 'retry-action'): (
         1,
@@ -100,8 +91,14 @@ E2E_ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         'runs into the search limit on purpose; how many searches the run made before is unknown',
     ),
     ('e2e/tests/limits.spec.ts', 'retry-loop'): (
+        2,
+        'runs into the sign-in and the API limit on purpose; the limits count by the clock minute, and how many '
+        'calls the run made before, or whether a new minute begins on the way, is unknown',
+    ),
+    ('e2e/tests/usecases/site.global.spec.ts', 'retry-action'): (
         1,
-        'runs into the API limit on purpose; how many calls the run made before is unknown',
+        "U16: the site hears of a command-line import within a second; the visitor's reload inside that second "
+        'may still show the old totals, so the visitor reloads until then (5 s at most)',
     ),
     ('e2e/docs/tour.spec.ts', 'page-script-acts'): (
         1,
@@ -216,6 +213,14 @@ def test_the_scan_catches_what_it_is_for():
   }).toPass({ intervals: [5_000], timeout: 90_000 })
 """
     assert _e2e_findings(unlimited) == {}  # what `action` does is out of sight: its callers are scanned
+    # Waiting for the page or the network to settle (a hydrated page tempts to): not what a person waits for.
+    for settle in (
+        "await page.waitForLoadState('networkidle')",
+        "await page.goto('/', { waitUntil: 'networkidle' })",
+        'await page.waitForFunction(() => window.hydrated)',
+        "await page.getByRole('button').click({ noWaitAfter: true })",
+    ):
+        assert _e2e_findings(settle).get('wait'), settle
     login_retry = """
   await expect(async () => {
     if (!page.url().endsWith('/login')) await page.goto('/login')

@@ -1,86 +1,88 @@
 # Zitatdatenbank
 
-Eine zweisprachige (DE/EN) Webanwendung zum Durchsuchen, Suchen und Verwalten von ~517.000 Zitaten (24.600 deutsche + 493.000 englische), selbst gehostet als Docker-Stack (Flask + MariaDB).
+Eine zweisprachige (DE/EN) Website zum Lesen, Suchen und Verwalten von ~517.000 Zitaten (24.600 deutsche + 493.000 englische), selbst gehostet als Docker-Stack: MariaDB, eine API (FastAPI) und die Website (SvelteKit).
 
-<img src="docs/screenshots/public-home.de.png" alt="Startseite: Zufallszitat, Statistik und Schnellzugriffe (deutsche Oberfläche)" width="800">
+<img src="docs/screenshots/public-home.de.png" alt="Startseite: Zitat des Tages, Zufallszitat und Statistik (deutsche Oberfläche)" width="800">
 
-**Status:** aktiv gepflegt. CI prüft jeden Push mit den Tests, `pip-audit`, der Screenshot-Tour (als Render-Check) und der E2E-Suite.
+**Status:** aktiv gepflegt. CI prüft jeden Push: API-Tests auf MariaDB, die Website (Typen, Lint, Unit-Tests, Build), `pip-audit`, die Screenshot-Tour (als Render-Check) und die E2E-Suite.
 
 <p>
-  <img src="docs/screenshots/public-browse.png" alt="Zitate durchsuchen: Liste mit Sortierung und Tags" width="400">
-  <img src="docs/screenshots/public-quote.png" alt="Zitatdetail mit Tags und weiteren Zitaten desselben Autors" width="400">
+  <img src="docs/screenshots/public-browse.png" alt="Zitate durchsuchen: Liste mit Sprach- und Sortiermenü" width="400">
+  <img src="docs/screenshots/public-search.png" alt="Suchergebnisse mit markierten Treffern" width="400">
   <img src="docs/screenshots/admin-settings-themes.png" alt="Admin-Einstellungen: Theme-Auswahl mit Farb- und Effektanpassung" width="400">
   <img src="docs/screenshots/theme-kosmos.png" alt="Zitatdetail im animierten Theme Kosmos" width="400">
 </p>
 
 Alle Seiten und alle 14 Themes: [Screenshot-Galerie](docs/screenshots/README.md) (englische Oberfläche, die Startseite auch auf Deutsch).
 
-**Inhalt:** [Schnellstart](#schnellstart-mit-docker) · [Funktionen](#funktionen) · [Themes](#themes) · [API](#api) · [Performance](#performance) · [Sicherheit](#sicherheit) · [Konfiguration](#konfiguration) · [Entwicklung](#entwicklung) · [CLI](#cli-befehle) · [Screenshots](#screenshots) · [Daten & Lizenzen](#daten--lizenzen) · **[English](#zitatdatenbank-english)**
+**Inhalt:** [Schnellstart](#schnellstart-mit-docker) · [Funktionen](#funktionen) · [Themes](#themes) · [API](#api) · [Performance](#performance) · [Sicherheit](#sicherheit) · [Konfiguration](#konfiguration) · [Betrieb](#betrieb) · [Entwicklung](#entwicklung) · [CLI](#cli-befehle) · [Screenshots](#screenshots) · [Daten & Lizenzen](#daten--lizenzen) · **[English](#zitatdatenbank-english)**
 
 ---
 
 ## Schnellstart mit Docker
 
-Voraussetzung: [Git LFS](https://git-lfs.com). `data/data.tar.gz` liegt in Git LFS; ohne git-lfs enthält der Klon nur eine kleine Pointer-Datei, und der `web`-Container bricht beim Start mit einem entsprechenden Hinweis ab.
+Voraussetzung: [Git LFS](https://git-lfs.com). `data/data.tar.gz` liegt in Git LFS; ohne git-lfs enthält der Klon nur eine kleine Pointer-Datei, und der `api`-Container bricht beim Start mit einem entsprechenden Hinweis ab.
 
 ```bash
 git lfs install && git lfs pull   # einmalig nach dem Klonen: holt data/data.tar.gz (~53 MB)
 cp .env.example .env
-# .env mit eigenen Werten bearbeiten (SECRET_KEY, Passwörter)
+# .env bearbeiten: SECRET_KEY, die drei Passwörter und ORIGIN (die Adresse, unter der Besucher die Seite aufrufen)
 
 docker compose up -d
 ```
 
-- **Aufruf:** `http://localhost:5000` (Port über `WEB_PORT`), das Admin-Panel unter `/admin`.
-- **Erster Start:** entpackt `data/data.tar.gz`, importiert ~24.600 deutsche Zitate aus `zitate.sql` und ~500.000 englische aus `quotes.csv` und legt den Admin-Benutzer aus den Umgebungsvariablen an. Den Fortschritt (Schritte [1/6]–[6/6]) zeigt `docker compose logs -f web`.
-- **Versionierte Datenbereinigung** nach dem Import, danach bleiben ~517.000 Zitate:
-  - Wiki-Markup
-  - abgeschnittene Autoren
-  - nicht-lateinische Schriftzeichen
-  - Duplikate (Deduplizierung via CRC32-indiziertem Hashing)
-- **HTTPS:** Session-Cookies sind `Secure`. Über reines HTTP funktionieren Anmeldung, Formulare (CSRF) und Sprachwechsel nur unter `http://localhost`; auf einem Server die App hinter einen HTTPS-Reverse-Proxy stellen. Nur in einem vertrauenswürdigen Netz ohne HTTPS: `SESSION_COOKIE_SECURE=false` (die App warnt beim Start).
-- **Reverse-Proxy:** `BEHIND_PROXY` auf die Zahl der Proxys davor setzen (meist `1`): die App übernimmt genau so viele `X-Forwarded-*`-Einträge (von rechts); sonst teilen sich alle Clients die Rate-Limits der Proxy-Adresse.
-- **MariaDB-Upgrade bestehender Installationen:** Der `db`-Service setzt `MARIADB_AUTO_UPGRADE=1`, daher wird `mariadb-data/` beim ersten Start mit einer neueren Major-Version automatisch aktualisiert.
-  - Vorher einen geprüften Dump anlegen (`docker compose exec db mariadb-dump ...`): Ein Major-Upgrade lässt sich nicht zurückrollen.
+- **Aufruf:** `http://localhost:5000` (Port über `WEB_PORT`), die Verwaltung unter `/admin`.
+- **Drei Container:** `db` (MariaDB) ← `api` ← `web`. Nur `web` veröffentlicht einen Port; die API ist von außen nur über `web` erreichbar (`/api/v1/…`).
+- **Erster Start (etwa 5 bis 10 Minuten):** Die API entpackt `data/data.tar.gz`, importiert ~24.600 deutsche Zitate aus `zitate.sql` und ~493.000 englische aus `quotes.csv`, bereinigt sie und legt den Admin aus den Umgebungsvariablen an. Den Fortschritt (Schritte [1/5]–[5/5]) zeigt `docker compose logs -f api`; `web` startet, sobald die API bereit ist.
+- **Datenbereinigung** nach dem Import (versioniert, läuft einmal):
+  - Wiki-Markup, abgeschnittene und falsch zugeordnete Autoren, nicht-lateinische Schriftzeichen, Duplikate
+  - Die deutsche Quelle schreibt jedes Zitat als `"Text" - Autor, Werk`: Daraus werden Text, Autor und Fundstelle („Faust I, Vers 1323“).
+  - Themen und Kategorien der Quellen werden zu Tags; Sprache und Quelle sind eigene Felder.
+- **`ORIGIN`** muss die Adresse sein, die Besucher verwenden (z. B. `https://zitate.example.org`): Formulare werden nur von dort angenommen, und die Links in Sitemap und Seitenkopf werden damit gebaut.
+- **HTTPS:** Das Sitzungs-Cookie ist `Secure`. Über reines HTTP funktioniert die Anmeldung nur unter `http://localhost`; auf einem Server die Seite hinter einen HTTPS-Reverse-Proxy stellen. Nur in einem vertrauenswürdigen Netz ohne HTTPS: `SESSION_COOKIE_SECURE=false` (die Website warnt beim Start).
+- **Reverse-Proxy:** `BEHIND_PROXY` auf die Zahl der Proxys davor setzen (meist `1`): Die Adresse des Besuchers ist dann der entsprechende Eintrag von rechts in `X-Forwarded-For`; sonst teilen sich alle Besucher die Rate-Limits der Proxy-Adresse. Kompression und HSTS sind Sache des Proxys.
 
 ### Admin-Zugang
 
-- **Zugangsdaten:** `ADMIN_USERNAME` (Standard `admin`) und `ADMIN_PASSWORD`; ohne `ADMIN_PASSWORD`, `DB_PASSWORD` oder `DB_ROOT_PASSWORD` in `.env` bricht `docker compose` mit einer Meldung ab.
-- **Bestehende Installationen ohne diese Werte** liefen mit den früheren Standards: `DB_ROOT_PASSWORD=rootchangeme` und `DB_PASSWORD=zitate` in `.env` eintragen (MariaDB übernimmt neue Passwörter nicht in ein bestehendes `mariadb-data/`).
-- **Nur beim ersten Anlegen:** Ein späteres Ändern von `ADMIN_PASSWORD` ändert das Passwort nicht. Dafür `flask create-admin --username <name> --password <neu>`.
+- **Zugangsdaten:** `ADMIN_USERNAME` (Standard `admin`) und `ADMIN_PASSWORD`; ohne `SECRET_KEY`, `ADMIN_PASSWORD`, `DB_PASSWORD` oder `DB_ROOT_PASSWORD` in `.env` bricht `docker compose` mit einer Meldung ab.
+- **Nur beim ersten Anlegen:** Ein späteres Ändern von `ADMIN_PASSWORD` ändert das Passwort nicht. Dafür `docker compose exec -u appuser api python -m cli create-admin --username <name> --password <neu>` (beendet alle Sitzungen dieses Admins).
+
+### Von Version 1 (Flask)
+
+Version 2 ist neu geschrieben und beginnt mit einer leeren Datenbank: Ein `mariadb-data/` der alten Version wird nicht übernommen (vor dem ersten Start wegsichern oder entfernen), alte Backups lassen sich nicht einspielen, und die frühere API (`/api/quotes`, `/api/random`) heißt jetzt `/api/v1/…` mit anderen Antworten.
 
 ## Funktionen
 
-### Öffentliche Seiten
+### Für Besucher
 
-- **Zufallszitat** auf der Startseite; **Neues Zitat** holt ein anderes.
-- **Durchsuchen** von Zitaten mit Paginierung, Filterung nach Autor/Tag und Sortierung.
-- **Volltextsuche** in Zitaten, Autoren und Tags.
-- **Autorenliste** mit Zitatanzahl und A–Z-Navigation.
-- **Tag-Liste** nach Zitatanzahl sortiert, bei Gleichstand alphabetisch.
-- **Zitatdetail** mit Tags und weiteren Zitaten desselben Autors.
-- **Zeilenumbruch-Darstellung:** `//` im Zitattext wird als Zeilenumbruch angezeigt.
-- **Zweisprachig:** Deutsch/Englisch-Oberfläche mit Ein-Klick-Sprachwechsel (`DE` / `EN`), Standard Deutsch.
-- **Responsiv:** Auf schmalen Bildschirmen klappt die Navigation in den Menü-Button.
+- **Startseite:** Zitat des Tages (für alle dasselbe, je Sprache), ein Zufallszitat (**Neues Zitat** holt ein anderes), Statistik, die meistgenutzten Tags.
+- **Durchsuchen:** alle Zitate, neueste oder älteste zuerst, nach Sprache; **Weiter** und **Zurück** blättern gleich schnell, egal wie tief.
+- **Autoren- und Tag-Seiten** mit eigener Adresse (`/authors/<nr>-<name>`, `/tags/<nr>-<name>`), Autorenliste mit A–Z-Leiste, Tag-Liste nach Häufigkeit.
+- **Suche** nach den Wörtern eines Zitats: beste Treffer zuerst, die Wörter markiert, passende Autoren und Tags als Vorschlag (auch schon beim Tippen), eingrenzbar auf Sprache, einen Autor oder ein Tag.
+- **Zitat:** Text (`//` ist ein Zeilenumbruch), Autor, Fundstelle, Tags, weitere Zitate des Autors; **Kopieren**, **Teilen** (wo das Gerät teilen kann) und **Merken**.
+- **Gemerkte Zitate** (`/favourites`) liegen nur im Browser des Besuchers: kein Konto, nichts geht an den Server.
+- **Zweisprachig:** Deutsch und Englisch, nach der Sprache des Browsers, umschaltbar mit `DE` / `EN`.
+- **Für Suchmaschinen und Vorschauen:** eigene Titel und Beschreibungen, kanonische Adressen, Open Graph (ein geteilter Link zeigt das Zitat), strukturierte Daten, `sitemap.xml`, `robots.txt`.
+- **Zugänglich:** Kontraste nach WCAG AA in jedem Theme, Sprunglink, sichtbarer Fokus, Tastaturbedienung; ohne JavaScript bleibt alles lesbar und durchsuchbar. Auf schmalen Bildschirmen wird die Navigation zur Zeile zum Wischen.
 - **Credits & Lizenz** (`/credits`): Datenquellen und ihre Lizenzen.
-- **REST-API** für Zitate mit Filterung, Suche und Paginierung, siehe [API](#api).
+- **JSON-API** zum Lesen, siehe [API](#api).
 
-### Admin-Panel
+### Verwaltung
 
-- **Admin-Dashboard** mit Statistik und den 10 neuesten Zitaten.
-- **Zitate verwalten:** anlegen, bearbeiten, löschen, suchen.
-- **Tags verwalten:** anlegen und löschen.
+- **Dashboard** mit Statistik und den neuesten Zitaten.
+- **Zitate:** anlegen, bearbeiten, löschen, suchen; mehrere auf einmal markieren und ihnen ein Tag geben, eines wegnehmen oder sie entfernen.
+- **Tags:** anlegen, umbenennen (Zitate und Adresse bleiben), mit einem anderen zusammenführen, löschen.
+- **Import & Export:** CSV-Datei hochladen (bis 20 MB, Spalten `quote, author, category`), alle Zitate als CSV herunterladen; ein Export lässt sich unverändert wieder importieren.
 - **Einstellungen → Allgemein:** Seitenname und Zitate pro Seite (5–100).
-- **Einstellungen → Themen:** Theme wählen, Farben und Effekte pro Theme anpassen, **Zurücksetzen** stellt das gespeicherte Theme auf seine Standardwerte zurück.
-- **Backup:** Datenbank-Dump als `.tar.gz` in `./backups` erstellen, herunterladen, wiederherstellen oder löschen; das Protokoll zeigt die letzten 20 Einträge.
-  Ein heruntergeladenes Backup kommt zurück, indem man die Datei unter ihrem Namen (`zitate_backup_….tar.gz`) nach `./backups` kopiert; dann steht sie in der Liste zum Wiederherstellen.
-- **Rückfragen** vor dem Löschen und Wiederherstellen („Wirklich löschen?“).
+- **Einstellungen → Themen:** Theme wählen, Farben und Effekte anpassen (die Seite zeigt die Farben schon beim Wählen), **Zurücksetzen** stellt das gespeicherte Theme auf seine Standardwerte zurück.
+- **Backup:** Dump der Zitate, Autoren und Tags als `.tar.gz` in `./backups` erstellen, herunterladen, wiederherstellen oder löschen; das Protokoll zeigt die letzten Einträge.
+- **Rückfragen** vor dem Löschen, Zusammenführen und Wiederherstellen.
 
 ## Themes
 
 14 Themes, dazu „Eigene Farben“ (frei wählbare Farben auf Basis von Klassisch). Pro Theme sind in den Admin-Einstellungen alle 11 Farben und 2 Effektwerte (Tippgeschwindigkeit, Partikelanzahl) einstellbar.
 
-| Statisch | Animiert |
+| Farbschemata | Animiert |
 |----------|----------|
 | Klassisch | Hacker Terminal |
 | Modern | Schreibmaschine |
@@ -92,83 +94,71 @@ docker compose up -d
 | | Kosmos |
 | | Feuer |
 
+- **Lesbar mit jeder Farbe:** Text, Links, Rahmen und Fokus werden aus den gewählten Farben so abgeleitet, dass der Kontrast WCAG AA hält, auch bei eigenen Farben.
 - **Tipp-Animation:** Animierte Themes tippen das Zitat, mit eigenem Cursor je Theme und einstellbarer Geschwindigkeit.
 - **Partikeleffekte:** Blasen (Unterwasser), Sterne (Kosmos) und Funken (Feuer), Anzahl einstellbar.
-- **Reduzierte Bewegung:** Bei `prefers-reduced-motion` stehen die Animationen still und das Zitat erscheint sofort.
+- **Bewegung nach Wunsch:** Besucher können die Bewegung anhalten; bei `prefers-reduced-motion` beginnt sie gar nicht, und das Zitat steht sofort da.
 
 ## API
 
-Alle Endpunkte liefern JSON. Rate-Limit-Header (`X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`) sind in jeder Antwort enthalten.
+Lesend, JSON, unter `/api/v1` (Beschreibung als OpenAPI: `/api/v1/openapi.json`). Fehler haben die Form `{"error": "not_found"}`.
 
-| Endpunkt | Liefert | Limit |
+| Endpunkt | Liefert | Limit je Adresse |
 |----------|---------|-------|
-| `GET /api/random` | ein zufälliges Zitat | 30/Min. |
-| `GET /api/quotes` | Zitate durchsuchen und suchen, mit Paginierung | 30/Min. |
-| `GET /api/quotes/<id>` | ein einzelnes Zitat nach ID | 60/Min. |
-| `GET /health` | Healthcheck: `200 {"status": "ok", "checks": {"database": "ok"}}`, bei Datenbankfehler `503` | keins |
+| `GET /api/v1/quotes` | Zitate, neueste zuerst: `language`, `author`, `tag` (Nummern), `sort=newest\|oldest`, `limit` (≤ 100), blättern mit `after` / `before`; oder genau die Zitate in `ids` | 120/Min. |
+| `GET /api/v1/quotes/<id>` | ein Zitat, dazu weitere desselben Autors | 120/Min. |
+| `GET /api/v1/quotes/random` | ein zufälliges Zitat (`language`) | 30/Min. |
+| `GET /api/v1/quotes/today` | das Zitat des Tages (`language`) | 120/Min. |
+| `GET /api/v1/search` | Suche: `q`, dazu `language`, `author`, `tag`, `page`, `limit` | 30/Min. |
+| `GET /api/v1/suggest` | Autoren und Tags, die zu `q` passen | 120/Min. |
+| `GET /api/v1/authors`, `/authors/<id>`, `/tags`, `/tags/<id>` | Autoren (`letter`, `page`) und Tags mit Zitatanzahl | 120/Min. |
+| `GET /api/v1/site` | Seitenname, Seitengröße, Theme, Gesamtzahlen | — |
+| `GET /health` | `200 {"status": "ok", "checks": {"database": "ok"}}`, bei Datenbankfehler `503` | — |
 
-Ein Zitat (`/api/random`, `/api/quotes/<id>`):
-
-```json
-{"id": 42, "text": "Der einzige Weg...", "author": "Albert Einstein", "tags": ["Deutsch", "Philosophie"]}
-```
-
-Parameter von `/api/quotes`:
-
-| Parameter | Beschreibung | Standard |
-|-----------|-------------|----------|
-| `page` | Seitennummer | 1 |
-| `per_page` | Ergebnisse pro Seite (1–100) | 20 |
-| `author` | Nach exaktem Autorennamen filtern | — |
-| `tag` | Nach Tag-Name filtern | — |
-| `q` | Volltextsuche in Text und Autor | — |
+Ein Zitat:
 
 ```json
-{"quotes": [...], "page": 1, "per_page": 20, "has_next": true, "has_prev": false}
+{
+  "id": 42,
+  "text": "Das also war des Pudels Kern!",
+  "language": "de",
+  "source": "Zitatdatenbank",
+  "citation": "Faust I, Vers 1323",
+  "author": {"id": 7, "name": "Johann Wolfgang von Goethe", "quote_count": 310, "slug": "johann-wolfgang-von-goethe"},
+  "tags": [{"id": 3, "name": "Kern", "quote_count": 1, "slug": "kern"}]
+}
 ```
+
+Eine Liste: `{"items": […], "next": 4711, "prev": null, "total": 517000}` (`next` / `prev` sind die Werte für `after` / `before`). Die Suche liefert `items` (jedes mit `segments`: der Text in Stücken, abwechselnd ohne und mit Treffer), `authors`, `tags`, `total`, `page`, `pages`.
+
+Jede begrenzte Antwort trägt `X-RateLimit-Limit`, `X-RateLimit-Remaining` und `X-RateLimit-Reset`; ist das Limit erreicht, kommt `429` mit `Retry-After`.
 
 ## Performance
 
-Optimiert für 500.000+ Zitate:
+Gemessen mit dem ganzen Datenbestand (517.000 Zitate, 70.000 Autoren, 147.000 Tags) auf einem kleinen Server:
 
-- **Keyset-Paginierung (cursorbasiert):** Seiten laden in konstanter Zeit, egal wie tief (Seite 26100 = 25ms, wie Seite 1).
-- **In-Memory-Cache** (5 Min. TTL), eliminiert 15+ DB-Abfragen pro Request:
-  - Statistiken
-  - Theme
-  - Tags
-  - Einstellungen
-- **FastPagination:** überspringt teure COUNT-Abfragen mit N+1-Fetch.
-- **FULLTEXT-Indizes** auf Text- und Autorspalten (MariaDB).
-- **selectinload** für Tags: bündelt N+1 Tag-Abfragen in eine einzige IN-Abfrage.
-- **Gecachte Tag-Name→ID-Map:** Die Suche findet passende Tags in Mikrosekunden statt per SQL-ILIKE-Scan.
-
-| Route | Antwortzeit |
+| Was | Antwortzeit der API |
 |-------|-------------|
-| Startseite | 7ms |
-| Durchsuchen | 87ms |
-| Durchsuchen tief (Seite 25000+) | 25ms |
-| Autoren | 20ms |
-| Tags | 3ms |
-| Suche | 33–100ms |
-| Zitatdetail | 16ms |
+| Listen (auch tief geblättert), ein Zitat, Zufallszitat, Vorschläge | 10–20 ms |
+| Suche, erste Seite | meist 110–450 ms |
+| Suche, weitere Seiten derselben Anfrage | ~30 ms |
+| Suche nach einem einzelnen sehr häufigen Wort | bis ~1,5 s |
+
+- **Blättern ohne OFFSET:** Listen gehen vom zuletzt gesehenen Zitat weiter, die Anzahl je Autor und Tag ist gespeichert.
+- **Suche:** ein FULLTEXT-Index (auch über kurze und häufige Wörter wie „und“, „to“, „be“); die besten Treffer werden einmal bestimmt und fünf Minuten gemerkt. Eine zu breite Anfrage wird nach 3 s mit einer Meldung beendet.
+- **Bekannte Grenze:** Eine Wortfolge aus lauter sehr häufigen Wörtern („to be or not to be“) findet die berühmte Zeile nicht zuverlässig.
+- **Zwischenspeicher** für Gesamtzahlen, Listen und Suchtreffer; jede Änderung leert ihn, auch eine von der Kommandozeile (innerhalb einer Sekunde).
 
 ## Sicherheit
 
-- **CSP** mit Nonce-basierter script-src, `frame-ancestors 'none'`, `object-src 'none'`
-- **X-Frame-Options: DENY**, **X-Content-Type-Options: nosniff**
-- **CSRF**-Schutz auf allen Formularen (Flask-WTF); ein abgelaufenes Formular kommt mit einer Meldung zurück, statt mit einer nackten 400-Seite
-- **Rate-Limiting** bei Login (10 Fehlversuche/Min. je Adresse und Konto; Seitenaufrufe zählen nicht), Suche (30/Min.) und API-Endpunkten (30–60/Min.) mit `X-RateLimit-*`-Headern
-- **Session-Sicherheit:** HttpOnly, SameSite=Lax, Secure-Cookies, 8h Timeout; Abmelden und ein neues Passwort beenden alle Sitzungen des Admins
-- **Eingabevalidierung:**
-  - numerische Grenzen und Seitenzahl-Begrenzung
-  - Hex-Farb-Regex für alle Theme-Overrides, Effektwert-Validierung
-  - Dateinamen-Whitelist für Backups
-  - FULLTEXT-Operator-Bereinigung, LIKE-Wildcard-Escaping
-- **Open-Redirect-Schutz:** Weiterleitungen nach Login (`next`), Sprachwechsel und Fehlermeldungen führen nur auf Seiten dieser Site; Tricks wie `/\x` oder `///x` werden abgewiesen
-- **Fehlerseite ohne Datenbank:** Ist die Datenbank weg, kommt trotzdem die übersetzte Fehlerseite
-- **Sichere Backups:** schließt App-State-Tabellen aus, Tar lehnt Symlinks ab, Restore setzt Cleanup-/Migrationsstatus zurück
-- **Datenintegrität:** `ON DELETE CASCADE` auf Foreign Keys, Savepoint-basierte `IntegrityError`-Behandlung bei gleichzeitigen Schreibvorgängen
-- **Transaktionssicherheit:** `begin_nested()`-Savepoints verhindern, dass Tag-Race-Conditions umgebende Transaktionen zurückrollen
+- **CSP:** Skripte nur mit Nonce, Styles nur aus eigenen Dateien, keine Inline-Attribute; dazu `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
+- **Formulare** werden nur von der eigenen Adresse (`ORIGIN`) angenommen; das Sitzungs-Cookie ist HttpOnly, `SameSite=Lax` und `Secure`.
+- **Sitzungen:** 8 Stunden; Abmelden und ein neues Passwort beenden alle Sitzungen des Admins. Passwörter sind mit scrypt gespeichert.
+- **Die API** veröffentlicht keinen Port; ihre Verwaltungs-Routen verlangen bei jedem Aufruf die Sitzung des Admins, und die Website gibt sie nicht nach außen weiter. Alles unter `/admin` schickt Unangemeldete zur Anmeldung.
+- **Rate-Limits:** Anmeldung (10 Fehlversuche/Min. je Adresse und Konto, 30 je Adresse), Suche (30/Min.) und die API für Programme (30–120/Min.); das Lesen der Seiten ist nicht begrenzt.
+- **Weiterleitungen** nach der Anmeldung und beim Sprachwechsel führen nur auf Seiten dieser Site (`/\x`, `///x` und Ähnliches werden abgewiesen).
+- **Eingaben:** Suchanfragen sind Text (keine Operatoren), Farben nur als Hex-Werte, Backup-Dateien nur unter ihren eigenen Namen; ein Backup wird vor dem Einspielen geprüft (nur `dump.sql`, keine Links, passende Version).
+- **Während eines Restores** antwortet die öffentliche API mit `503`, statt halbe Daten zu zeigen.
 
 ## Konfiguration
 
@@ -176,164 +166,174 @@ Alle Werte stehen in `.env.example`; `docker-compose.yml` reicht sie an die Cont
 
 | Variable | Zweck | Standard |
 |----------|-------|----------|
-| `SECRET_KEY` | Flask-Schlüssel; ohne Wert oder mit dem Beispielwert startet die App nicht | — |
+| `SECRET_KEY` | Schlüssel für die Sitzungen | — (Pflicht) |
 | `DB_ROOT_PASSWORD` | MariaDB-Root-Passwort | — (Pflicht) |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Datenbank und ihr Benutzer | `zitatdatenbank`, `zitate`, — (Pflicht) |
-| `WEB_PORT` | Host-Port der App | `5000` |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin beim ersten Start | `admin`, — (Pflicht) |
-| `LOG_LEVEL` | Log-Level | `INFO` |
-| `SESSION_COOKIE_SECURE` | `false`: Session-Cookies auch über reines HTTP (nur vertrauenswürdiges Netz) | `true` |
-| `BEHIND_PROXY` | Zahl der Reverse-Proxys, deren `X-Forwarded-*` gilt; `0`: die Peer-Adresse | `0` |
+| `WEB_PORT` | Host-Port der Website | `5000` |
+| `ORIGIN` | Adresse, unter der Besucher die Seite aufrufen | `http://localhost:5000` |
+| `SESSION_COOKIE_SECURE` | `false`: Sitzungs-Cookie auch über reines HTTP (nur vertrauenswürdiges Netz) | `true` |
+| `BEHIND_PROXY` | Zahl der Reverse-Proxys davor; `0`: die Adresse der Verbindung | `0` |
+| `LOG_LEVEL` | Log-Level der API | `INFO` |
 
-Technik: Python 3.15 (Image `python:3.15.2-slim-trixie`), Flask 3.1 mit SQLAlchemy, gunicorn, MariaDB 12.3, Bootstrap 5.3 und Bootstrap Icons (selbst gehostet).
+Technik: MariaDB 12.3 · Python 3.15, FastAPI, SQLAlchemy 2, Alembic · Node 26, SvelteKit 3, Svelte 5, TypeScript. Keine CSS-, UI- oder Icon-Bibliothek, keine Webfonts.
+
+## Betrieb
+
+- **Backup und Restore:** in der Verwaltung unter **Backup**. Ein Backup enthält Zitate, Autoren und Tags (nicht die Einstellungen und Admins). Ein heruntergeladenes Backup kommt zurück, indem man die Datei unter ihrem Namen (`zitate_backup_….tar.gz`) nach `./backups` kopiert; dann steht sie in der Liste zum Wiederherstellen. Ein Backup passt zur Version der App, die es erstellt hat.
+- **Große Importe** laufen über die Kommandozeile (siehe [CLI](#cli-befehle)); die Website zeigt neue Zitate innerhalb einer Sekunde.
+- **MariaDB-Upgrade:** Der `db`-Service setzt `MARIADB_AUTO_UPGRADE=1`, `mariadb-data/` wird beim ersten Start mit einer neueren Major-Version aktualisiert. Vorher einen geprüften Dump anlegen: Ein Major-Upgrade lässt sich nicht zurückrollen.
+- **Die Volltextsuche** braucht die Server-Optionen aus `docker-compose.yml` (`--innodb-ft-min-token-size=2 --innodb-ft-enable-stopword=OFF`); mit einer eigenen MariaDB müssen sie dort gesetzt sein, bevor die Tabellen entstehen.
 
 ## Entwicklung
 
 ```bash
-pip install -r requirements.txt -r requirements-dev.txt
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -r backend/requirements.txt
+(cd web && npm ci) && (cd e2e && npm ci && npx playwright install chromium)
 
-# Tests ausführen
-python3 -m pytest
-ruff check . && ruff format --check .   # Lint und Format
-
-# Lokal starten (SQLite unter instance/dev.db, Admin admin/admin)
-cd app
-export SECRET_KEY=dev-secret SQLALCHEMY_DATABASE_URI=sqlite:///dev.db
-flask create-admin --username admin --password admin   # legt auch die Tabellen an (Migrationen)
-flask import-csv ../e2e/docs/fixtures/quotes-en.csv --default-tags "English,Englisch,Source: Kaggle"
-flask run      # http://localhost:5000
+scripts/test-db.sh up                                  # MariaDB im Arbeitsspeicher, 127.0.0.1:25610
+(cd backend && ../.venv/bin/python -m pytest)          # API-Tests (nur MariaDB; Schema aus den Migrationen)
+.venv/bin/python -m pytest tests                       # Wächter: Testhygiene, handgepflegte Listen
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+(cd web && npm run check && npm run lint && npm test && npm run build)
 ```
 
-Die eigenen `flask`-Befehle bringen nur das Schema auf den neuesten Stand (Alembic-Migrationen in `app/migrations/`; `flask run` und `flask db …` nicht). Die Startsequenz läuft nur im Server (gunicorn im Docker-Image):
+Lokal starten, gegen die Test-Datenbank:
 
-- Admin aus `ADMIN_PASSWORD`
-- Auto-Import aus `/data`
-- Bereinigung
-- Tag-Migration
-- Suchindizes
+```bash
+export DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4' SECRET_KEY=dev
+(cd backend && ../.venv/bin/python -m cli create-admin --username admin --password admin \
+  && ../.venv/bin/python -m cli import-csv ../e2e/docs/fixtures/quotes-en.csv --language en --source Kaggle \
+  && ../.venv/bin/uvicorn app:create_app --factory --port 8000) &
+(cd web && API_URL=http://127.0.0.1:8000 npm run dev)   # http://localhost:5173
+```
+
+Aufbau: `backend/` (API, Import, Bereinigung, Backups, Migrationen, Tests), `web/` (Website), `e2e/` (Playwright), `tests/` (Wächter), `scripts/`. Die Regeln und Fallstricke stehen in [`CLAUDE.md`](CLAUDE.md).
 
 ### E2E-Tests
 
-Die Playwright-Suite in `e2e/tests/` prüft jede Seite und jede Funktion im Browser gegen einen Wegwerf-Stack aus dem Produktions-Image (MariaDB, Compose-Projekt `zitatdatenbank_e2e`, nur `127.0.0.1:${PORT_BASE:-25600}`). Die Abdeckungsliste steht in [`e2e/COVERAGE.md`](e2e/COVERAGE.md).
+Die Playwright-Suite in `e2e/tests/` prüft jede Seite und jede Funktion im Browser gegen einen Wegwerf-Stack aus den Produktions-Images (Compose-Projekt `zitatdatenbank_e2e`, nur `127.0.0.1:25600`). Was womit abgedeckt ist, steht in [`e2e/COVERAGE.md`](e2e/COVERAGE.md); die Übergaben von einer Person zur nächsten (Admin → Besucher, Datei → Import) in [`e2e/COVERAGE.c.md`](e2e/COVERAGE.c.md).
 
 ```bash
-cd e2e && npm ci && npx playwright install chromium && cd ..
 scripts/e2e.sh                      # ganze Suite, Stack wird danach abgebaut
 scripts/e2e.sh --grep backup        # Playwright-Argumente werden durchgereicht
 ```
 
 ## CLI-Befehle
 
-Im Ordner `app/` mit `flask …`, im Docker-Stack mit `docker compose exec web flask …`:
+Im Stack mit `docker compose exec -u appuser api python -m cli …`:
 
-- `flask import-quotes <pfad>`: Zitate aus SQL-Dump importieren
-- `flask import-csv <pfad> --default-tags "tag1,tag2"`: Zitate aus CSV importieren (Spalten: quote, author, category)
-- `flask cleanup-quotes`: Wiki-Markup, abgeschnittene Autoren/Kategorien, nicht-lateinische Schriftzeichen und Duplikate bereinigen
-- `flask create-admin --username X --password Y`: Admin-Benutzer erstellen oder sein Passwort neu setzen (beendet seine Sitzungen)
+- `import-csv <pfad> --language de|en [--source …] [--default-tags "a,b"]`: Zitate aus einer CSV importieren (Spalten `quote, author, category`; der Ordner `./data` ist im Container `/data`)
+- `import-quotes <pfad>`: Zitate aus dem SQL-Dump der deutschen Quelle importieren
+- `cleanup-quotes`: die Bereinigung erneut laufen lassen (Markup, Autoren, Fundstellen, Duplikate)
+- `create-admin --username X --password Y`: Admin anlegen oder sein Passwort neu setzen (beendet seine Sitzungen)
 
 ## Screenshots
 
 Die Bilder erzeugt die Screenshot-Tour (`e2e/docs/`, Playwright):
 
 ```bash
-cd e2e && npm ci && npx playwright install chromium && cd ..
 scripts/docs-screenshots.sh                  # schreibt docs/screenshots/*.png
-PORT_BASE=25600 scripts/docs-screenshots.sh /tmp/shots   # anderer Port / Zielordner
+PORT_BASE=25620 scripts/docs-screenshots.sh /tmp/shots   # anderer Port / Zielordner
 ```
 
-- **Stack:** baut das Image und startet einen Wegwerf-Stack (Compose-Projekt `zitatdatenbank_docs`, nur `127.0.0.1:${PORT_BASE:-25600}`, ohne Bind-Mounts, also ohne `data/data.tar.gz`).
-- **Ablauf:** importiert ~100 Beispielzitate aus `e2e/docs/fixtures/` und fotografiert jede Seite.
+- **Stack:** baut die Images und startet einen Wegwerf-Stack (Compose-Projekt `zitatdatenbank_docs`, nur `127.0.0.1`, ohne Bind-Mounts, also ohne `data/data.tar.gz`).
+- **Ablauf:** importiert ~100 Beispielzitate aus `e2e/docs/fixtures/` und fotografiert jede Seite und jedes Theme.
 - **Auf GitHub** liefert der Workflow **Docs screenshots** (Actions, manuell) dieselben Bilder als Artefakt.
 
 ## Daten & Lizenzen
 
 - **Deutsch:** ~24.600 Zitate aus der [Zitatdatenbank von datenbörse.net](https://www.datenbörse.net/item/Zitatdatenbank), Lizenz [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
-- **Englisch:** ~500.000 Zitate aus [Quotes 500K (Kaggle)](https://www.kaggle.com/datasets/manann/quotes-500k), Lizenz [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
-- Die Seite **Credits & Lizenz** (`/credits`) der App nennt beide Quellen samt Lizenztext.
+- **Englisch:** ~493.000 Zitate aus [Quotes 500K (Kaggle)](https://www.kaggle.com/datasets/manann/quotes-500k), Lizenz [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Die Seite **Credits & Lizenz** (`/credits`) nennt beide Quellen samt Lizenz.
 
 ---
 
 # Zitatdatenbank (English)
 
-A bilingual (DE/EN) web application for browsing, searching, and managing ~517,000 quotes (24.6k German + 493k English), self-hosted as a Docker stack (Flask + MariaDB).
+A bilingual (DE/EN) website for reading, searching and managing ~517,000 quotes (24.6k German + 493k English), self-hosted as a Docker stack: MariaDB, an API (FastAPI) and the site (SvelteKit).
 
-<img src="docs/screenshots/public-home.png" alt="Home page: random quote, statistics and shortcuts (English UI)" width="800">
+<img src="docs/screenshots/public-home.png" alt="Home page: quote of the day, random quote, statistics and popular tags (English UI)" width="800">
 
-**Status:** actively maintained. CI checks every push with the tests, `pip-audit`, the screenshot tour (as a render check) and the E2E suite.
+**Status:** actively maintained. CI checks every push: API tests on MariaDB, the site (types, lint, unit tests, build), `pip-audit`, the screenshot tour (as a render check) and the E2E suite.
 
 <p>
-  <img src="docs/screenshots/public-browse.png" alt="Browse quotes: list with sorting and tags" width="400">
-  <img src="docs/screenshots/public-quote.png" alt="Quote detail with tags and more quotes by the same author" width="400">
+  <img src="docs/screenshots/public-browse.png" alt="Browse quotes: list with the language and sort menus" width="400">
+  <img src="docs/screenshots/public-search.png" alt="Search results with the hits marked" width="400">
   <img src="docs/screenshots/admin-settings-themes.png" alt="Admin settings: theme picker with color and effect customization" width="400">
   <img src="docs/screenshots/theme-kosmos.png" alt="Quote detail in the animated Kosmos theme" width="400">
 </p>
 
 Every page and all 14 themes: [screenshot gallery](docs/screenshots/README.md).
 
-**Contents:** [Quick Start](#quick-start-with-docker) · [Features](#features) · [Themes](#themes-1) · [API](#api-1) · [Performance](#performance-1) · [Security](#security) · [Configuration](#configuration) · [Development](#development) · [CLI](#cli-commands) · [Screenshots](#screenshots-1) · [Data & Licences](#data--licences) · **[Deutsch](#zitatdatenbank)**
+**Contents:** [Quick Start](#quick-start-with-docker) · [Features](#features) · [Themes](#themes-1) · [API](#api-1) · [Performance](#performance-1) · [Security](#security) · [Configuration](#configuration) · [Operation](#operation) · [Development](#development) · [CLI](#cli-commands) · [Screenshots](#screenshots-1) · [Data & Licences](#data--licences) · **[Deutsch](#zitatdatenbank)**
+
+---
 
 ## Quick Start with Docker
 
-Requires [Git LFS](https://git-lfs.com): `data/data.tar.gz` is stored in Git LFS. Without git-lfs the clone only contains a small pointer file, and the `web` container exits on startup with a message saying so.
+Requires [Git LFS](https://git-lfs.com). `data/data.tar.gz` lives in Git LFS; without git-lfs the clone holds only a small pointer file, and the `api` container stops at start-up with a message saying so.
 
 ```bash
 git lfs install && git lfs pull   # once after cloning: fetches data/data.tar.gz (~53 MB)
 cp .env.example .env
-# Edit .env with your values (SECRET_KEY, passwords)
+# edit .env: SECRET_KEY, the three passwords and ORIGIN (the address visitors use for the site)
 
 docker compose up -d
 ```
 
-- **Open** `http://localhost:5000` (port via `WEB_PORT`); the admin panel is at `/admin`.
-- **First start:** extracts `data/data.tar.gz`, imports ~24.6k German quotes from `zitate.sql` and ~500k English quotes from `quotes.csv`, and creates the admin user from environment variables. `docker compose logs -f web` shows the progress (steps [1/6]–[6/6]).
-- **Versioned data cleanup** after the import, which leaves ~517k quotes:
-  - wiki markup
-  - truncated authors
-  - non-Latin scripts
-  - duplicates (deduplication via CRC32-indexed hashing)
-- **HTTPS:** session cookies are `Secure`. Over plain HTTP, login, forms (CSRF) and the language switch only work on `http://localhost`; on a server, put the app behind an HTTPS reverse proxy. Only on a trusted network without HTTPS: `SESSION_COOKIE_SECURE=false` (the app warns at startup).
-- **Reverse proxy:** set `BEHIND_PROXY` to the number of proxies in front (usually `1`): the app trusts exactly that many `X-Forwarded-*` entries (from the right); otherwise every client shares the proxy address's rate limits.
-- **Upgrading an existing install to a newer MariaDB major:** the `db` service sets `MARIADB_AUTO_UPGRADE=1`, so the container upgrades `mariadb-data/` in place on its first start.
-  - Take a verified dump first (`docker compose exec db mariadb-dump ...`): a major-version upgrade cannot be rolled back.
+- **Open:** `http://localhost:5000` (port via `WEB_PORT`), the admin area at `/admin`.
+- **Three containers:** `db` (MariaDB) ← `api` ← `web`. Only `web` publishes a port; the API is reachable from outside only through `web` (`/api/v1/…`).
+- **First start (about 5 to 10 minutes):** the API extracts `data/data.tar.gz`, imports ~24,600 German quotes from `zitate.sql` and ~493,000 English ones from `quotes.csv`, cleans them and creates the admin from the environment. `docker compose logs -f api` shows the progress (steps [1/5]–[5/5]); `web` starts once the API is ready.
+- **Data cleanup** after the import (versioned, runs once):
+  - wiki markup, truncated and misattributed authors, non-Latin scripts, duplicates
+  - The German source writes every quote as `"text" - author, work`: that becomes the text, the author and the citation ("Faust I, Vers 1323").
+  - The sources' topics and categories become tags; language and source are fields of their own.
+- **`ORIGIN`** must be the address visitors use (e.g. `https://quotes.example.org`): forms are only accepted from it, and the links in the sitemap and the page head are built with it.
+- **HTTPS:** the session cookie is `Secure`. Over plain HTTP, signing in only works on `http://localhost`; on a server, put the site behind an HTTPS reverse proxy. Only on a trusted network without HTTPS: `SESSION_COOKIE_SECURE=false` (the site warns at start-up).
+- **Reverse proxy:** set `BEHIND_PROXY` to the number of proxies in front (usually `1`): the visitor's address is then that entry from the right in `X-Forwarded-For`; otherwise all visitors share the proxy address's rate limits. Compression and HSTS are the proxy's job.
 
-### Admin Access
+### Admin access
 
-- **Credentials:** `ADMIN_USERNAME` (default `admin`) and `ADMIN_PASSWORD`; without `ADMIN_PASSWORD`, `DB_PASSWORD` or `DB_ROOT_PASSWORD` in `.env`, `docker compose` stops with a message.
-- **Existing installs without these values** ran on the old defaults: put `DB_ROOT_PASSWORD=rootchangeme` and `DB_PASSWORD=zitate` in `.env` (MariaDB does not apply new passwords to an existing `mariadb-data/`).
-- **Only on first creation:** changing `ADMIN_PASSWORD` later does not change the password. Use `flask create-admin --username <name> --password <new>`.
+- **Credentials:** `ADMIN_USERNAME` (default `admin`) and `ADMIN_PASSWORD`; without `SECRET_KEY`, `ADMIN_PASSWORD`, `DB_PASSWORD` or `DB_ROOT_PASSWORD` in `.env`, `docker compose` stops with a message.
+- **Only on first creation:** changing `ADMIN_PASSWORD` later does not change the password. Use `docker compose exec -u appuser api python -m cli create-admin --username <name> --password <new>` (ends every session of that admin).
+
+### Coming from version 1 (Flask)
+
+Version 2 is a rewrite and starts with an empty database: a `mariadb-data/` of the old version is not taken over (move it away before the first start), old backups cannot be restored, and the former API (`/api/quotes`, `/api/random`) is now `/api/v1/…` with other answers.
 
 ## Features
 
-### Public pages
+### For visitors
 
-- **Random quote** on the landing page; **New Quote** picks another.
-- **Browse** quotes with pagination, filtering by author/tag, and sorting.
-- **Search** full-text across quotes, authors, and tags.
-- **Author list** with quote counts and A–Z navigation.
-- **Tag list** sorted by quote count, ties alphabetically.
-- **Quote detail** with tags and more quotes by the same author.
-- **Line break rendering:** `//` in quote text is displayed as a line break.
-- **Bilingual:** German/English UI with one-click language switching (`DE` / `EN`), German by default.
-- **Responsive:** on narrow screens the navigation folds into the menu button.
+- **Home:** the quote of the day (the same for everyone, per language), a random quote (**New Quote** fetches another), statistics, the most used tags.
+- **Browse:** all quotes, newest or oldest first, by language; **Next** and **Previous** are equally fast however deep.
+- **Author and tag pages** with addresses of their own (`/authors/<no>-<name>`, `/tags/<no>-<name>`), an author list with an A–Z bar, a tag list by use.
+- **Search** by the words of a quote: best matches first, the words marked, matching authors and tags offered (already while typing), narrowed to a language, an author or a tag.
+- **Quote:** text (`//` is a line break), author, citation, tags, more quotes by the author; **Copy**, **Share** (where the device can share) and **Save**.
+- **Saved quotes** (`/favourites`) live in the visitor's browser only: no account, nothing goes to the server.
+- **Bilingual:** German and English, by the browser's language, switched with `DE` / `EN`.
+- **For search engines and link previews:** titles and descriptions per page, canonical addresses, Open Graph (a shared link shows the quote), structured data, `sitemap.xml`, `robots.txt`.
+- **Accessible:** WCAG AA contrast in every theme, a skip link, a visible focus, keyboard operation; without JavaScript everything stays readable and searchable. On narrow screens the navigation becomes a row to swipe.
 - **Credits & License** (`/credits`): data sources and their licences.
-- **REST API** for quotes with filtering, search, and pagination, see [API](#api-1).
+- **JSON API** for reading, see [API](#api-1).
 
-### Admin panel
+### Admin area
 
-- **Admin Dashboard** with statistics and the 10 newest quotes.
-- **Manage Quotes:** add, edit, delete, search.
-- **Manage Tags:** add and delete.
+- **Dashboard** with statistics and the newest quotes.
+- **Quotes:** add, edit, delete, search; tick several and give them a tag, take one off, or remove them.
+- **Tags:** add, rename (quotes and address stay), merge into another, delete.
+- **Import & Export:** upload a CSV file (up to 20 MB, columns `quote, author, category`), download every quote as CSV; an export can be imported again as it is.
 - **Settings → General:** site name and quotes per page (5–100).
-- **Settings → Themes:** pick a theme, customize its colors and effects, **Reset to Defaults** returns the saved theme to its defaults.
-- **Backup:** create a database dump as `.tar.gz` in `./backups`, download, restore or delete it; the log shows the last 20 entries.
-  To restore a downloaded backup, copy the file back into `./backups` under its own name (`zitate_backup_….tar.gz`); it then shows up in the list.
-- **Confirmations** before deleting and restoring ("Really delete?").
+- **Settings → Themes:** choose a theme, adjust colors and effects (the page shows the colors while they are chosen), **Reset to Defaults** puts the saved theme back to its defaults.
+- **Backup:** create a dump of the quotes, authors and tags as `.tar.gz` in `./backups`, download, restore or delete it; the log shows the latest entries.
+- **Confirmations** before deleting, merging and restoring.
 
 ## Themes
 
-14 themes, plus "Custom Colors" (free colors on top of Klassisch). All 11 colors and 2 effect values (typing speed, particle count) are editable per theme in the admin settings.
+14 themes, plus "Custom Colors" (freely chosen colors based on Klassisch). All 11 colors and 2 effect values (typing speed, particle count) can be set per theme in the admin settings.
 
-| Static | Animated |
+| Color schemes | Animated |
 |--------|----------|
 | Klassisch | Hacker Terminal |
 | Modern | Schreibmaschine |
@@ -345,161 +345,155 @@ docker compose up -d
 | | Kosmos |
 | | Feuer |
 
-- **Typing animation:** animated themes type out the quote, with a cursor style per theme and configurable speed.
-- **Particle effects:** bubbles (Unterwasser), stars (Kosmos) and embers (Feuer), with configurable count.
-- **Reduced motion:** with `prefers-reduced-motion` the animations stop and the quote appears at once.
+- **Readable with any color:** text, links, borders and focus are derived from the chosen colors so that contrast holds WCAG AA, with custom colors too.
+- **Typing animation:** animated themes type the quote, with a cursor of their own and an adjustable speed.
+- **Particle effects:** bubbles (Unterwasser), stars (Kosmos) and embers (Feuer), count adjustable.
+- **Motion by choice:** visitors can pause the motion; with `prefers-reduced-motion` it never starts, and the quote is there at once.
 
 ## API
 
-All endpoints return JSON. Rate limit headers (`X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`) are included in every response.
+Read-only, JSON, under `/api/v1` (described as OpenAPI: `/api/v1/openapi.json`). Errors have the form `{"error": "not_found"}`.
 
-| Endpoint | Returns | Limit |
+| Endpoint | Returns | Limit per address |
 |----------|---------|-------|
-| `GET /api/random` | a random quote | 30/min |
-| `GET /api/quotes` | browse and search quotes, with pagination | 30/min |
-| `GET /api/quotes/<id>` | a single quote by ID | 60/min |
-| `GET /health` | health check: `200 {"status": "ok", "checks": {"database": "ok"}}`, `503` when the database is unreachable | none |
+| `GET /api/v1/quotes` | quotes, newest first: `language`, `author`, `tag` (numbers), `sort=newest\|oldest`, `limit` (≤ 100), paging with `after` / `before`; or exactly the quotes in `ids` | 120/min |
+| `GET /api/v1/quotes/<id>` | one quote, with more by the same author | 120/min |
+| `GET /api/v1/quotes/random` | a random quote (`language`) | 30/min |
+| `GET /api/v1/quotes/today` | the quote of the day (`language`) | 120/min |
+| `GET /api/v1/search` | search: `q`, plus `language`, `author`, `tag`, `page`, `limit` | 30/min |
+| `GET /api/v1/suggest` | authors and tags that match `q` | 120/min |
+| `GET /api/v1/authors`, `/authors/<id>`, `/tags`, `/tags/<id>` | authors (`letter`, `page`) and tags with their quote counts | 120/min |
+| `GET /api/v1/site` | site name, page size, theme, totals | — |
+| `GET /health` | `200 {"status": "ok", "checks": {"database": "ok"}}`, `503` on a database error | — |
 
-A quote (`/api/random`, `/api/quotes/<id>`):
-
-```json
-{"id": 42, "text": "The only way...", "author": "Albert Einstein", "tags": ["Deutsch", "Philosophie"]}
-```
-
-`/api/quotes` parameters:
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `page` | Page number | 1 |
-| `per_page` | Results per page (1–100) | 20 |
-| `author` | Filter by exact author name | — |
-| `tag` | Filter by tag name | — |
-| `q` | Full-text search in text and author | — |
+A quote:
 
 ```json
-{"quotes": [...], "page": 1, "per_page": 20, "has_next": true, "has_prev": false}
+{
+  "id": 42,
+  "text": "Das also war des Pudels Kern!",
+  "language": "de",
+  "source": "Zitatdatenbank",
+  "citation": "Faust I, Vers 1323",
+  "author": {"id": 7, "name": "Johann Wolfgang von Goethe", "quote_count": 310, "slug": "johann-wolfgang-von-goethe"},
+  "tags": [{"id": 3, "name": "Kern", "quote_count": 1, "slug": "kern"}]
+}
 ```
+
+A list: `{"items": […], "next": 4711, "prev": null, "total": 517000}` (`next` / `prev` are the values for `after` / `before`). The search returns `items` (each with `segments`: the text in pieces, plain and matching in turn), `authors`, `tags`, `total`, `page`, `pages`.
+
+Every limited answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`; once the limit is reached the answer is `429` with `Retry-After`.
 
 ## Performance
 
-Optimized for 500k+ quotes:
+Measured with the whole dataset (517,000 quotes, 70,000 authors, 147,000 tags) on a small server:
 
-- **Keyset (cursor-based) pagination:** browse pages load in constant time at any depth (page 26100 = 25ms, same as page 1).
-- **In-memory caching** (5-min TTL), eliminates 15+ DB queries per request:
-  - stats
-  - theme
-  - tags
-  - settings
-- **FastPagination:** skips expensive COUNT queries using N+1 fetch.
-- **FULLTEXT indexes** on text and author columns (MariaDB).
-- **selectinload** for tags: batches N+1 tag queries into a single IN query.
-- **Cached tag name→ID map:** search finds matching tags in microseconds instead of an SQL ILIKE scan.
+| What | API response time |
+|-------|---------------|
+| Lists (deep pages too), one quote, random quote, suggestions | 10–20 ms |
+| Search, first page | mostly 110–450 ms |
+| Search, further pages of the same query | ~30 ms |
+| Search for a single very common word | up to ~1.5 s |
 
-| Route | Response Time |
-|-------|--------------|
-| Index | 7ms |
-| Browse | 87ms |
-| Browse deep (page 25000+) | 25ms |
-| Authors | 20ms |
-| Tags | 3ms |
-| Search | 33–100ms |
-| Quote detail | 16ms |
+- **Paging without OFFSET:** lists go on from the last quote seen; the counts per author and tag are stored.
+- **Search:** one FULLTEXT index (short and common words like "und", "to", "be" included); the best hits are found once and kept for five minutes. A query that is too broad is ended after 3 s with a message.
+- **Known limit:** a phrase of nothing but very common words ("to be or not to be") does not reliably find the famous line.
+- **A cache** for totals, lists and search hits; every change empties it, one made on the command line too (within a second).
 
 ## Security
 
-- **CSP** with nonce-based script-src, `frame-ancestors 'none'`, `object-src 'none'`
-- **X-Frame-Options: DENY**, **X-Content-Type-Options: nosniff**
-- **CSRF** protection on all forms (Flask-WTF); an expired form comes back with a message instead of a bare 400 page
-- **Rate limiting** on login (10 failed attempts/min per address and account; page views don't count), search (30/min), and API endpoints (30–60/min) with `X-RateLimit-*` headers
-- **Session security:** HttpOnly, SameSite=Lax, Secure cookies, 8h timeout; signing out and a new password end all of the admin's sessions
-- **Input validation:**
-  - numeric bounds and page clamping
-  - hex color regex on all theme overrides, effect value int validation
-  - filename whitelist for backups
-  - FULLTEXT operator sanitization, LIKE wildcard escaping
-- **Open redirect prevention:** redirects after login (`next`), a language switch or an error message stay on this site; tricks such as `/\x` or `///x` are refused
-- **Error page without a database:** when the database is down, pages still show the translated error page
-- **Safe backups:** excludes app state tables, tar rejects symlinks, restore resets cleanup/migration state
-- **Data integrity:** `ON DELETE CASCADE` on foreign keys, savepoint-based `IntegrityError` handling on concurrent writes
-- **Transaction safety:** `begin_nested()` savepoints prevent tag race conditions from rolling back enclosing transactions
+- **CSP:** scripts by nonce only, styles from the site's own files only, no inline attributes; plus `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
+- **Forms** are only accepted from the site's own address (`ORIGIN`); the session cookie is HttpOnly, `SameSite=Lax` and `Secure`.
+- **Sessions:** 8 hours; signing out and a new password end every session of the admin. Passwords are stored with scrypt.
+- **The API** publishes no port; its admin routes ask for the admin's session on every call, and the site does not pass them on to the outside. Everything under `/admin` sends anyone not signed in to the login page.
+- **Rate limits:** sign-in (10 failed attempts/min per address and account, 30 per address), search (30/min) and the API for programs (30–120/min); reading pages is not limited.
+- **Redirects** after sign-in and on a language switch only lead to pages of this site (`/\x`, `///x` and the like are refused).
+- **Input:** search queries are text (no operators), colors only as hex values, backup files only under their own names; a backup is checked before it is restored (only `dump.sql`, no links, a matching version).
+- **During a restore** the public API answers `503` instead of showing half the data.
 
 ## Configuration
 
-Every value is in `.env.example`; `docker-compose.yml` passes them to the containers.
+All values are in `.env.example`; `docker-compose.yml` passes them to the containers.
 
 | Variable | Purpose | Default |
 |----------|---------|---------|
-| `SECRET_KEY` | Flask key; the app refuses to start without one or with the example value | — |
+| `SECRET_KEY` | key for the sessions | — (required) |
 | `DB_ROOT_PASSWORD` | MariaDB root password | — (required) |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | database and its user | `zitatdatenbank`, `zitate`, — (required) |
-| `WEB_PORT` | host port of the app | `5000` |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | admin created on first start | `admin`, — (required) |
-| `LOG_LEVEL` | log level | `INFO` |
-| `SESSION_COOKIE_SECURE` | `false`: session cookies over plain HTTP too (trusted network only) | `true` |
-| `BEHIND_PROXY` | number of reverse proxies whose `X-Forwarded-*` entries are trusted; `0`: the peer address | `0` |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | admin on first start | `admin`, — (required) |
+| `WEB_PORT` | host port of the site | `5000` |
+| `ORIGIN` | the address visitors use for the site | `http://localhost:5000` |
+| `SESSION_COOKIE_SECURE` | `false`: session cookie over plain HTTP too (trusted network only) | `true` |
+| `BEHIND_PROXY` | number of reverse proxies in front; `0`: the connection's own address | `0` |
+| `LOG_LEVEL` | the API's log level | `INFO` |
 
-Stack: Python 3.15 (image `python:3.15.2-slim-trixie`), Flask 3.1 with SQLAlchemy, gunicorn, MariaDB 12.3, Bootstrap 5.3 and Bootstrap Icons (self-hosted).
+Stack: MariaDB 12.3 · Python 3.15, FastAPI, SQLAlchemy 2, Alembic · Node 26, SvelteKit 3, Svelte 5, TypeScript. No CSS, UI or icon library, no web fonts.
+
+## Operation
+
+- **Backup and restore:** in the admin area under **Backup**. A backup holds quotes, authors and tags (not the settings and admins). A downloaded backup comes back by copying the file under its name (`zitate_backup_….tar.gz`) into `./backups`; it is then in the list, ready to restore. A backup fits the version of the app that made it.
+- **Large imports** go through the command line (see [CLI](#cli-commands)); the site shows new quotes within a second.
+- **MariaDB upgrade:** the `db` service sets `MARIADB_AUTO_UPGRADE=1`; `mariadb-data/` is upgraded on the first start with a newer major version. Take a verified dump first: a major upgrade cannot be rolled back.
+- **Full-text search** needs the server options in `docker-compose.yml` (`--innodb-ft-min-token-size=2 --innodb-ft-enable-stopword=OFF`); with a MariaDB of your own they must be set there before the tables are created.
 
 ## Development
 
 ```bash
-pip install -r requirements.txt -r requirements-dev.txt
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -r backend/requirements.txt
+(cd web && npm ci) && (cd e2e && npm ci && npx playwright install chromium)
 
-# Run tests
-python3 -m pytest
-ruff check . && ruff format --check .   # lint and format
-
-# Run locally (SQLite in instance/dev.db, admin admin/admin)
-cd app
-export SECRET_KEY=dev-secret SQLALCHEMY_DATABASE_URI=sqlite:///dev.db
-flask create-admin --username admin --password admin   # also creates the tables (migrations)
-flask import-csv ../e2e/docs/fixtures/quotes-en.csv --default-tags "English,Englisch,Source: Kaggle"
-flask run      # http://localhost:5000
+scripts/test-db.sh up                                  # MariaDB in memory, 127.0.0.1:25610
+(cd backend && ../.venv/bin/python -m pytest)          # API tests (MariaDB only; schema from the migrations)
+.venv/bin/python -m pytest tests                       # guards: test hygiene, hand-kept lists
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+(cd web && npm run check && npm run lint && npm test && npm run build)
 ```
 
-The app's own `flask` commands only bring the schema up to date (Alembic migrations in `app/migrations/`; `flask run` and `flask db …` do not). The startup sequence runs only in the server (gunicorn in the Docker image):
+Run it locally, against the test database:
 
-- admin from `ADMIN_PASSWORD`
-- auto-import from `/data`
-- cleanup
-- tag migration
-- search indexes
+```bash
+export DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4' SECRET_KEY=dev
+(cd backend && ../.venv/bin/python -m cli create-admin --username admin --password admin \
+  && ../.venv/bin/python -m cli import-csv ../e2e/docs/fixtures/quotes-en.csv --language en --source Kaggle \
+  && ../.venv/bin/uvicorn app:create_app --factory --port 8000) &
+(cd web && API_URL=http://127.0.0.1:8000 npm run dev)   # http://localhost:5173
+```
+
+Layout: `backend/` (API, import, cleanup, backups, migrations, tests), `web/` (the site), `e2e/` (Playwright), `tests/` (guards), `scripts/`. The rules and pitfalls are in [`CLAUDE.md`](CLAUDE.md).
 
 ### E2E tests
 
-The Playwright suite in `e2e/tests/` checks every page and feature in a browser against a throwaway stack built from the production image (MariaDB, compose project `zitatdatenbank_e2e`, `127.0.0.1:${PORT_BASE:-25600}` only). The coverage list is [`e2e/COVERAGE.md`](e2e/COVERAGE.md).
+The Playwright suite in `e2e/tests/` checks every page and feature in a browser against a throwaway stack built from the production images (compose project `zitatdatenbank_e2e`, `127.0.0.1:25600` only). What is covered by which test is listed in [`e2e/COVERAGE.md`](e2e/COVERAGE.md); the hand-overs from one person to the next (admin → visitor, file → import) in [`e2e/COVERAGE.c.md`](e2e/COVERAGE.c.md).
 
 ```bash
-cd e2e && npm ci && npx playwright install chromium && cd ..
-scripts/e2e.sh                      # whole suite, the stack is torn down afterwards
+scripts/e2e.sh                      # the whole suite; the stack is removed afterwards
 scripts/e2e.sh --grep backup        # Playwright arguments are passed through
 ```
 
-## CLI Commands
+## CLI commands
 
-Run them in `app/` as `flask …`, or in the Docker stack as `docker compose exec web flask …`:
+In the stack with `docker compose exec -u appuser api python -m cli …`:
 
-- `flask import-quotes <path>`: import quotes from an SQL dump
-- `flask import-csv <path> --default-tags "tag1,tag2"`: import quotes from CSV (columns: quote, author, category)
-- `flask cleanup-quotes`: fix wiki markup, truncated authors/categories, non-Latin scripts, deduplication
-- `flask create-admin --username X --password Y`: create an admin user or reset its password (ends its sessions)
+- `import-csv <path> --language de|en [--source …] [--default-tags "a,b"]`: import quotes from a CSV (columns `quote, author, category`; the folder `./data` is `/data` in the container)
+- `import-quotes <path>`: import quotes from the German source's SQL dump
+- `cleanup-quotes`: run the cleanup again (markup, authors, citations, duplicates)
+- `create-admin --username X --password Y`: create an admin or set a new password (ends their sessions)
 
 ## Screenshots
 
 The images come from the screenshot tour (`e2e/docs/`, Playwright):
 
 ```bash
-cd e2e && npm ci && npx playwright install chromium && cd ..
 scripts/docs-screenshots.sh                  # writes docs/screenshots/*.png
-PORT_BASE=25600 scripts/docs-screenshots.sh /tmp/shots   # other port / output dir
+PORT_BASE=25620 scripts/docs-screenshots.sh /tmp/shots   # another port / target folder
 ```
 
-- **Stack:** builds the image and starts a throwaway stack (compose project `zitatdatenbank_docs`, `127.0.0.1:${PORT_BASE:-25600}` only, no bind mounts, so `data/data.tar.gz` is never used).
-- **Run:** imports ~100 sample quotes from `e2e/docs/fixtures/` and photographs every page.
-- **On GitHub**, the manual **Docs screenshots** workflow returns the same images as an artifact.
+- **Stack:** builds the images and starts a throwaway stack (compose project `zitatdatenbank_docs`, `127.0.0.1` only, no bind mounts, so no `data/data.tar.gz`).
+- **Run:** imports ~100 sample quotes from `e2e/docs/fixtures/` and photographs every page and every theme.
+- **On GitHub** the workflow **Docs screenshots** (Actions, manual) delivers the same images as an artifact.
 
 ## Data & Licences
 
-- **German:** ~24.6k quotes from the [Zitatdatenbank on datenbörse.net](https://www.datenbörse.net/item/Zitatdatenbank), licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
-- **English:** ~500k quotes from [Quotes 500K (Kaggle)](https://www.kaggle.com/datasets/manann/quotes-500k), licensed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
-- The app's **Credits & License** page (`/credits`) names both sources with the licence text.
+- **German:** ~24,600 quotes from the [Zitatdatenbank on datenbörse.net](https://www.datenbörse.net/item/Zitatdatenbank), licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- **English:** ~493,000 quotes from [Quotes 500K (Kaggle)](https://www.kaggle.com/datasets/manann/quotes-500k), licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- The **Credits & License** page (`/credits`) names both sources and their licences.

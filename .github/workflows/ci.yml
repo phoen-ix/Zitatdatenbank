@@ -15,20 +15,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # The API (FastAPI) and the repository's own guards.
+  backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
           cache: pip
-          cache-dependency-path: requirements*.txt
+          cache-dependency-path: |
+            requirements-dev.txt
+            backend/requirements.txt
 
-      - name: Install
-        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Install the tools
+        run: pip install -r requirements-dev.txt
 
       - name: Lint
         run: ruff check --output-format=github .
@@ -36,15 +39,48 @@ jobs:
       - name: Format
         run: ruff format --check .
 
-      - name: Test
-        run: python -m pytest
+      # No database: the scan for test steps a person would not take, and the hand-kept lists
+      # (theme lists, page lists, the counts in the docs, every test COVERAGE.md cites).
+      - name: Guards
+        run: python -m pytest tests
 
-      # The installed environment, not pip-audit's own dependencies: freeze first,
-      # then run pip-audit through pipx (preinstalled on the runners).
-      - name: Audit dependencies
+      # MariaDB is the only database, for the tests too: the stack's own `db` service, in memory.
+      # The suite runs inside the api image: its Python, and its mariadb-dump for the backup round
+      # trips (never skipped with CI=1).
+      - name: API tests
         run: |
-          pip freeze --exclude-editable > "$RUNNER_TEMP/requirements-frozen.txt"
-          pipx run pip-audit -r "$RUNNER_TEMP/requirements-frozen.txt" --no-deps --disable-pip --progress-spinner off
+          scripts/test-db.sh up
+          docker build -t zitatdatenbank-api-under-test backend
+          docker run --rm --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app \
+            -e CI=1 -e TEST_DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:3306/zitatdatenbank?charset=utf8mb4' \
+            --entrypoint sh zitatdatenbank-api-under-test \
+            -c "pip install -q --root-user-action=ignore pytest httpx2 && python -m pytest -p no:cacheprovider"
+
+      # The API's runtime dependencies, as pinned: pip-audit through pipx (preinstalled on the runners).
+      - name: Audit dependencies
+        run: pipx run pip-audit -r backend/requirements.txt --progress-spinner off
+
+  # The site (SvelteKit): types, lint, unit tests, production build.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
 
   # The docs tour (scripts/docs-screenshots.sh) as a render check: every page
   # the README shows, in a real browser against a fresh stack, failing on an
@@ -77,7 +113,7 @@ jobs:
           retention-days: 7
 
   # The e2e suite (scripts/e2e.sh, inventory in e2e/COVERAGE.md): every page and
-  # feature in a real browser against a fresh stack from the production image.
+  # feature in a real browser against a fresh stack from the production images.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30

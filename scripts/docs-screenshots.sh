@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Regenerate the docs screenshots: build the prod image, start a throwaway
-# stack under its own compose project, seed the demo quotes, run the docs tour
+# Regenerate the docs screenshots: build the prod images, start a throwaway
+# stack (db, api, web) under its own compose project, seed the demo quotes, run the docs tour
 # (e2e/docs/) against it, tear everything down again.
 #
 #   scripts/docs-screenshots.sh [outdir]      # default: docs/screenshots
 #
-# PORT_BASE (default 25600): the app on 127.0.0.1:PORT_BASE.
+# PORT_BASE (default 25600): the site on 127.0.0.1:PORT_BASE, the API (for the seed only) on the
+# port after it.
 # COMPOSE_PROJECT_NAME (default zitatdatenbank_docs): must end in _e2e or _docs,
 # so teardown's `down -v` never hits a real stack. ARTIFACTS: where Playwright's
 # test results go (default: a temp dir).
@@ -21,6 +22,7 @@ ARTIFACTS="$(mkdir -p "$ARTIFACTS" && cd "$ARTIFACTS" && pwd)"   # absolute: the
 cd "$ROOT"
 OUT="$(mkdir -p "${1:-docs/screenshots}" && cd "${1:-docs/screenshots}" && pwd)"
 export PORT_BASE="${PORT_BASE:-25600}"
+export API_PORT="${API_PORT:-$((PORT_BASE + 1))}"
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-zitatdatenbank_docs}"
 
 case "$COMPOSE_PROJECT_NAME" in
@@ -49,10 +51,11 @@ compose up -d --build --wait
 
 cd e2e
 E2E_BASE_URL="http://localhost:$PORT_BASE" \
+  E2E_API_URL="http://localhost:$API_PORT" \
   DOCS_SCREENSHOT_DIR="$OUT" \
-  DOCS_ADMIN_USERNAME="$ADMIN_USERNAME" \
-  DOCS_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
-  DOCS_WEB_CONTAINER="$COMPOSE_PROJECT_NAME-web" \
-  DOCS_DB_CONTAINER="$COMPOSE_PROJECT_NAME-db" \
+  E2E_ADMIN_USERNAME="$ADMIN_USERNAME" \
+  E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+  E2E_API_CONTAINER="$COMPOSE_PROJECT_NAME-api" \
+  E2E_DB_CONTAINER="$COMPOSE_PROJECT_NAME-db" \
   npx playwright test -c playwright.docs.config.ts --output "$ARTIFACTS/test-results"
 echo "docs-screenshots: $(find "$OUT" -name '*.png' | wc -l) PNGs in $OUT"

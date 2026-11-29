@@ -1,113 +1,150 @@
 # Zitatdatenbank - CLAUDE.md
 
-Bilingual (DE/EN) Flask app for browsing, searching and managing ~517k quotes after cleanup (24.6k German from
-the datenbörse.net MySQL dump `zitate.sql`, 493k of the 500k English from the Kaggle `quotes.csv`). Flask 3.1 +
-SQLAlchemy/Login/WTF/Limiter/Migrate, MariaDB 12.3 (SQLite in tests), Bootstrap 5.3 + Bootstrap Icons
-self-hosted, gunicorn in Docker. README.md (German first, then English) is the user doc.
+Bilingual (DE/EN) site for reading, searching and managing ~517k quotes (24.6k German from the datenbörse.net
+dump `zitate.sql`, 493k English from the Kaggle `quotes.csv`; 70.7k authors, 146.8k tags after cleanup).
+Three containers: `db` (MariaDB 12.3) ← `api` (FastAPI, Python 3.15, SQLAlchemy 2.1, Alembic; no published
+port) ← `web` (SvelteKit 3, Svelte 5, TypeScript, adapter-node; the only published port). README.md (German
+first, then English) is the user doc.
+
+**Rewrite in progress on branch `rewrite`** (from a Flask app; fresh start: no legacy data, URLs or API shapes
+to keep). All milestones of the plan (M0–M6) are done: backend, API, admin API, backups, public site, themes,
+SEO, admin pages, the e2e suite, docs tour, README, CI workflow. Committed as six milestone commits (each holds
+its milestone's files in their final state: the branch is tested at its tip) and pushed as `rewrite` on
+2026-11-29. No PR, merge into `main` or deployment unless asked.
 
 ## Commands
 ```bash
-python3 -m pytest                       # tests (conftest sets FLASK_TESTING, SQLite in-memory)
-ruff check . && ruff format --check .  # lint + format (pyproject.toml; requirements-dev.txt)
-# local dev server, run in app/ (SQLite in instance/dev.db, admin admin/admin)
-export SECRET_KEY=dev-secret SQLALCHEMY_DATABASE_URI=sqlite:///dev.db
-flask create-admin --username admin --password admin   # the app's CLI commands migrate the schema
-flask import-csv ../e2e/docs/fixtures/quotes-en.csv --default-tags "English,Englisch,Source: Kaggle"
-flask run
-# docs screenshots: throwaway stack + Playwright tour (needs `npm ci` + chromium in e2e/)
-scripts/docs-screenshots.sh [outdir]    # default docs/screenshots; PORT_BASE=25600
-# e2e suite (e2e/tests, inventory e2e/COVERAGE.md): throwaway stack zitatdatenbank_e2e + Playwright
-scripts/e2e.sh [playwright args]        # e.g. --grep backup; ARTIFACTS=dir keeps report/traces
-(cd e2e && npm run typecheck && npm run lint)   # tsc + eslint (no-floating-promises) over e2e/
+scripts/test-db.sh up                              # in-memory MariaDB, 127.0.0.1:25610 (project zitatdatenbank_test)
+(cd backend && ../.venv/bin/python -m pytest)      # API tests: MariaDB only, schema rebuilt from the migrations
+.venv/bin/python -m pytest tests                   # hygiene scan + hand-kept lists (no database)
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+(cd web && npm run check && npm run lint && npm test && npm run build)   # svelte-check, eslint, vitest, build
+(cd e2e && npm run typecheck && npm run lint)
+scripts/e2e.sh [playwright args]                   # throwaway stack zitatdatenbank_e2e (web 25600, api 25601) + suite
+(cd backend && ../.venv/bin/alembic revision --autogenerate -m "…")   # after a model change, against the test db
+docker compose exec -u appuser api python -m cli import-csv|import-quotes|cleanup-quotes|create-admin …
 ```
-CLI (in `app/`, or `docker compose exec web flask …`): `import-quotes <sql>`,
-`import-csv <csv> --default-tags "a,b"` (columns quote, author, category; category = comma-separated
-tags), `cleanup-quotes`, `create-admin --username X --password Y` (also resets an existing password and ends its
-sessions).
-
-## Invariants
-- **No `app/__init__.py`:** with it the `flask` script imports `app.app` without `app/` on sys.path
-  (`No module named 'extensions'`). Modules import each other flat (`from extensions import db`).
-- **Importing app.py runs the startup sequence** in server processes (gunicorn, `python app.py`):
-  `_migrate_db()`, admin from env, auto-import (`/data/zitate.sql`, `/data/quotes.csv` if the quote table is
-  empty), versioned cleanup, one-time tag migration, FULLTEXT indexes. `flask …` commands (`flask run`
-  too; Flask sets `FLASK_RUN_FROM_CLI`) skip it; the app's own commands call `_migrate_db()` themselves,
-  `flask run`/`flask db …` touch nothing. `FLASK_TESTING=1` skips all of it (tests use create_all).
-- **Schema = Alembic** (`app/migrations/`, baseline `b7ad4755a185`): change a model → in `app/`
-  `flask db migrate -m "…"` against a DB at head, review, commit. `_migrate_db()` stamps a DB from before
-  the migrations (tables, no `alembic_version`) at the baseline, then upgrades every DB to head (conftest
-  stamps its create_all DB at head). env.py ignores the MariaDB-only FULLTEXT indexes and the cleanup's
-  `text_hash` column.
-- **Tag migration** (`_auto_migrate_tags`) runs whenever quotes exist and the `tags_migrated` Setting
-  is unset (fresh install, after restoring a backup without any tags). It only touches quotes *without*
-  tags (the SQL import creates German quotes untagged): Deutsch/German/Quelle: Zitatdatenbank + their
-  `category`. Never let it replace existing tags again: that re-tagged the English CSV import as German.
-- **CSP blocks inline event handlers:** `script-src 'self' 'nonce-…'`, no `unsafe-hashes`. Never write
-  `onclick=`/`onchange=`… (tests/test_routes.py fails on them): use a `<script nonce="{{ csp_nonce }}">`
-  block with addEventListener, or base.html's delegated `data-confirm` / `data-autosubmit` attributes.
-- **Redirect targets from the request** (`?next=`, the Referer) only via `helpers.local_path()` /
-  `same_site_referrer()`: browsers read `/\x`, `///x` and `/<tab>/x` as host x, urlparse does not.
-- **Secure session cookies** whenever `FLASK_TESTING != 1` and `SESSION_COOKIE_SECURE` isn't false (the
-  server warns at startup then): over plain HTTP, login/CSRF/language switch work only on localhost.
-- After any write to quotes, tags or settings call `invalidate_stats_cache()` (in-process cache, 5-min TTL,
-  one gunicorn worker).
-- Every UI string goes through `_('key')` with both `de` and `en` in translations.py; default language `de`.
-- Theme overrides live in Setting `theme_{name}_{field}`; switching themes deletes the new theme's stale
-  overrides, colors are saved only when customizing the current theme; "Zurücksetzen" clears the saved theme's,
-  whichever card is selected. Validate colors (hex) and effects (int).
-- `data/data.tar.gz` (~53 MB, Git LFS, `.dockerignore`d) reaches the container only via the `./data`
-  bind mount; entrypoint.sh extracts it and exits with a hint if it is an LFS pointer.
-- **Docs/e2e stacks:** compose project `zitatdatenbank_docs` (tour) / `zitatdatenbank_e2e`, never the
-  default `zitatdatenbank` (fixed `container_name`s of a local instance). Port block 25600, bound to
-  127.0.0.1. `docker-compose.e2e.yml` drops every bind mount (no `data.tar.gz` import, anonymous DB volume,
-  `.env` ignored via `--env-file /dev/null`); `docker-compose.docs.yml` seeds the gunicorn worker's RNG so
-  the home page's random quote is reproducible. Teardown `down -v --remove-orphans --rmi local`.
-- **E2E suite** (`e2e/playwright.config.ts`): projects `setup` (imports the fixtures, saves the admin
-  session to `e2e/.auth/`) → `main` (2 workers; every test adds its own quotes/tags with a `uid()` word)
-  → `global` (settings, themes, backup/restore; 1 worker) → `limits` (runs into the rate limits, last).
-  Every browser of a run shares one IP: only failed sign-ins count (per IP + account), and the
-  suite stays under `/search`'s 30/min before `limits` runs. `repeat*.spec.ts` do each action twice in a row.
-  `tests/usecases/` follow each hand-over (admin → visitor, API client; operator → admin) from one
-  person's browser to the next (`COVERAGE.c.md`): the admin signs in through the form (`browserOf(THE_ADMIN)`),
-  a spec imports only `./lib`, background quotes come from `given`; no API call, no stored session.
-- **No step a person would not take** in a test (sleeps, forced clicks, synthetic events, retries that act,
-  page scripts that click or post): `tests/test_test_hygiene.py` scans every e2e and unit file; a kept use
-  goes on its allowlist with count and reason. It also holds the use cases to their rules (no API helper,
-  `.request`, `fetch(`, stored session or other import). A failing test is a product finding, not a test to bend.
-- **Access is tested where it is used:** `tests/test_admin_routes_refuse_guests.py` walks `app.url_map`; a
-  new route refuses guests unless its endpoint is in `PUBLIC` there. Hand-kept lists that copy a registry
-  (tour themes, sweep pages, doc counts) are checked by `tests/test_hand_lists.py`.
-- Demo data = `e2e/docs/fixtures/*.csv` (≤200 rows, sampled from the two real sources, see its README);
-  `*.csv` is gitignored everywhere else. Screenshot names are stable once committed; the gallery is
-  `docs/screenshots/README.md`.
-- This VM also runs live stacks (`phytotron-*`, `vib-*`): never touch them or their project names.
+Backup round trips need `mariadb-dump`: skipped locally, never with `CI=1`; run them in the api image:
+`docker run --rm --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app -e CI=1 -e
+TEST_DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:3306/zitatdatenbank?charset=utf8mb4'
+--entrypoint sh <api image> -c "pip install -q pytest httpx2; python -m pytest -p no:cacheprovider"`.
+Local look at the real data: container `zitatdatenbank_dev-db` (127.0.0.1:25611, volume
+`zitatdatenbank_dev_db`, throwaway) may hold the full dataset; run `uvicorn app:create_app --factory --port 25612`
+in `backend/` (DATABASE_URL, SECRET_KEY) and `node build` in `web/` (API_URL, ORIGIN, PORT=25613,
+SESSION_COOKIE_SECURE=false).
 
 ## Layout
-- `app/app.py` - app factory-less setup, security headers, error handlers, CLI, startup sequence
-- `app/config.py` - THEMES (5 static + 9 animated), COLOR_KEYS (11), EFFECT_KEYS (typing_speed, particle_count)
-- `app/helpers.py` - settings, `_()`, active theme + overrides, caches, FastPagination
-- `app/import_service.py` (SQL/CSV import), `cleanup_service.py` (CLEANUP_VERSION, author/text fixes, dedup),
-  `backup_service.py` (mysqldump tar.gz in /backups)
-- `app/routes/` - main.py (public pages, `/api/*`, `/health`, `/set-lang/<lang>`), admin.py, auth.py
-- `app/templates/`, `app/static/css/animations.css` (animated themes; honours prefers-reduced-motion)
-- `e2e/` - own Node package: docs tour (`docs/tour.spec.ts`, `docs/seed.ts`, `playwright.docs.config.ts`),
-  e2e suite (`tests/`, `tests/usecases/`, `playwright.config.ts`, `COVERAGE.md`, `COVERAGE.c.md`)
+- `backend/` (flat modules, no package; `uvicorn --factory app:create_app`, one process): `app.py` factory and
+  error shape, `settings.py` env, `db.py` engine/sessions/cache/`recount`, `models.py` (+ `Names`), `security.py`
+  (scrypt, tokens, limiter), `search.py` (terms, segments, phrase, slug), `routes_public.py`, `routes_admin.py`,
+  `backup_service.py`, `import_service.py`, `cleanup_service.py` (CLEANUP_VERSION), `cli.py` (startup and
+  operator commands), `migrations/`, `tests/`.
+- `web/src/`: `hooks.server.ts` (language, site settings, session, admin guard, theme placeholders, headers),
+  `lib/server/api.ts` (the one way to the API), `lib/themes.ts` - THEMES (5 static + 9 animated), COLOR_KEYS (11),
+  EFFECT_KEYS (typing_speed, particle_count), `deriveTokens` -, `lib/css/app.css` + `themes.css`, `lib/i18n/`
+  (`de.ts` is the source, `en.ts` typed against it), `lib/components/`, `routes/`.
+- `e2e/`: own Node package. `tests/` (specs; `usecases/` the hand-overs), `docs/` (screenshot tour, seed,
+  fixtures), `COVERAGE.md` (inventory, the acceptance list), `COVERAGE.c.md` (hand-overs).
+- `tests/`: `test_test_hygiene.py`, `test_hand_lists.py`. `scripts/`: `e2e.sh`, `docs-screenshots.sh`, `test-db.sh`.
 
-## Key patterns
-- Tags: many-to-many via `quote_tags` (ON DELETE CASCADE); German quotes carry Deutsch/German/
-  Quelle: Zitatdatenbank, English ones English/Englisch/Source: Kaggle.
-- Random quote: COUNT + random OFFSET (uniform; `>= rand_id` was biased by ID gaps); index sends
-  `Cache-Control: no-store`.
-- Performance: keyset pagination (cursor) on browse/admin lists, FastPagination (no COUNT),
-  `selectinload(Quote.tags)`, FULLTEXT MATCH on MariaDB (boolean operators stripped), cached tag-name map.
-- Sessions: `AdminUser.get_id()` is `<id>:<session_version>`; logout and a `create-admin` reset raise the version, so
-  every session of that admin ends (a copied cookie too); e2e tests that sign out use `newAdmin()` (support.ts).
-- Security: CSRF on all forms (logout is a POST too), `BEHIND_PROXY=N` → ProxyFix (exactly N hops, per-client limits), 10 failed sign-ins/min per IP + account (POSTs only), search, `/api/random` and `/api/quotes` 30/min, `/api/quotes/<id>` 60/min,
-  `X-RateLimit-*` headers, `next` must be a relative path, Referer redirects same-host only, backup
-  filenames whitelisted, restore extracts only `dump.sql` and rejects links.
-- Backups exclude setting/admin_user/backup_log/alembic_version; restore resets `cleanup_version`, and
-  `tags_migrated` only when the restored data has no tags.
-- `|nlbr` turns `//` in quote text into `<br>`; the typing animation keeps those breaks.
-- Edit, delete, tag add/delete return to the admin list as it was (search, filter, page): the list page sends
-  its own URL as `next` (edit link, hidden field), `admin._back_to_list()` follows it via `local_path()`.
-- Startup logs numbered steps [1/6]–[6/6] (`docker compose logs -f web`).
+## Invariants
+Backend
+- **MariaDB is the only database** (tests too). Its collation `utf8mb4_uca1400_ai_ci` decides identity: `José` =
+  `jose` for author and tag names (`models.Names`, keyed by `search.fold`, asks the database on a miss; `ensure`
+  resolves a whole batch in one SELECT + one INSERT) and SQL `=` on text ignores case. The db flags
+  `--innodb-ft-min-token-size=2 --innodb-ft-enable-stopword=OFF` (docker-compose.yml) are pinned by a test.
+- **Search has no ORDER BY** (`routes_public.search_ids`): InnoDB hands full-text rows out by descending score and
+  a LIMIT stops early; any ORDER BY fetches every match first (1.6 s instead of 70 ms for "love"). Hits (≤1001
+  ids, cached 5 min) are re-ranked in Python: phrase as typed first, then score per length. A 3 s
+  `MAX_EXECUTION_TIME` hint ends too-broad searches (422 `search_too_broad`). Known limit: a phrase of only very
+  common words ("to be or not to be") may not surface the famous line.
+- **Counts are stored** (`author.quote_count`, `tag.quote_count`): after any write that adds, removes or
+  re-assigns quotes call `db.recount(session, author_ids, tag_ids)` (commits, drops authors without quotes,
+  clears the cache); after other writes `db.invalidate_cache()`. "Without quotes" is asked of the quotes, never
+  of the stored count: between a save's commit and its recount a new author counts 0, and another request's
+  recount once deleted it (the e2e suite's two workers found that).
+- **The cache is this process's, the writes are not** (a CLI import runs in another process): `invalidate_cache()`
+  also writes a counter (`setting.data_version`), and `cached()` asks for it at most once a second and empties
+  the cache when it changed. So every write path must end in `recount` or `invalidate_cache` (a row changed
+  behind their back stays stale for the TTL: 5 min, totals 1 min), and `random_quote` reads min/max ids fresh.
+- **Rate limits are for API clients.** The site's own page renders carry `X-Site-Page` and are counted only for
+  search (30/min); requests with a valid admin token never. Sign-in: 10 failed/min per address + account, 30
+  per address; successful ones never count. Tests that count requests use the `same_minute` fixture.
+- **Auth:** `Authorization: Bearer id.session_version.expiry.hmac`; the API reads no cookies and has no
+  published port; `web` passes the visitor's address as `X-Client-IP`. Logout and `create-admin` raise
+  `session_version` (every session of that admin ends).
+- **Every API route outside `PUBLIC`** (`backend/tests/test_routes_refuse_guests.py`) refuses seven kinds of
+  non-admin with 401 and unchanged state; the walk descends into FastAPI's included routers.
+- **Schema = Alembic** (`backend/migrations`, baseline `0001`); `test_models` fails when models and migrations
+  differ. `quote.text_hash` is a generated column (nullable: MariaDB takes no NOT NULL there); `quote.category` is
+  the pipeline's scratch (import → cleanup → `tag_categories` makes it a tag, unless it only repeats the author,
+  and empties it). `quote.source` is the collection a quote came with, `quote.citation` where it is written.
+- **The German source writes `"text" - author, work`** and is stored like that until the cleanup's last text
+  step (`split_attribution`, after the author heuristics that read it): text, author, citation. Only the forms
+  that cannot be misread are split (22.6k of 24.6k; the rest stay raw), and a second run changes nothing.
+- **CSV import:** the API/UI import takes a file as written (`as_is=True`) and reads the export's `language` and
+  `source` columns per row (an export imports again as it was); the CLI and the startup import read authors and
+  tags as the Kaggle file writes them (work title after the author dropped, "tags" over 100 characters skipped).
+- **Backups** hold `author quote tag quote_tags` + `meta.json` (Alembic revision, cleanup version); a restore
+  refuses another revision, reads only `dump.sql`/`meta.json` as plain files, and sets `db.restoring` (public API
+  answers 503). Backup, restore and CSV import share one job lock (409 `busy`).
+- First start on the real dataset: 322–448 s (CSV import ~3–4 min, cleanup ~2–3 min) → 517,541 quotes, 70,678
+  authors, 146,779 tags; the api healthcheck has a 30 min `start_period`, and `web` waits for a healthy api.
+
+Web
+- **CSP:** scripts by nonce, `style-src 'self'`: no `style=` attribute and no `style:` directive in rendered
+  markup (set styles through the element's style object in an action instead). The one exception, SvelteKit's
+  route announcer, is allowed by a hash that `vite.config.ts` computes from the installed SvelteKit. No
+  `{@html}` anywhere (eslint + `tests/test_hand_lists.py`); schema.org data is written by `hooks.server.ts`.
+- **Themes:** the 11 colours are the admin's, served as `--c-*` by `/theme.css?v=<hash>`; text, links, muted text,
+  borders, focus and search marks use derived tokens that hold WCAG AA on every surface (`themes.test.ts` for
+  all 14 themes, `themes.global.spec.ts` with axe in a browser). Effects are CSS scoped by body class
+  `theme-<name>`; endless motion only without `prefers-reduced-motion` and unless paused (cookie `motion`,
+  `data-motion` on `<html>`). Never dim text with `opacity` (axe caught it twice).
+- **Every UI string** is a key in `lib/i18n/de.ts` and `en.ts`; German is the default; the suite finds elements
+  by the German texts. A new accessible name must not contain an existing label as a substring (`Autor`,
+  `Tags`, `Löschen`, a theme name …): Playwright matches substrings.
+- **Redirect targets from the request** (`?next=`, the Referer) only via `lib/localPath.ts`: browsers read
+  `/\x`, `///x` and `/<tab>/x` as host x.
+- **The admin guard** is `hooks.server.ts` (every route id under `/admin`: pages, actions, endpoints); the API
+  authorises again; `guests.global.spec.ts` walks the routes folder. Mutations are form actions; a flash message
+  travels in a cookie (`lib/server/flash.ts`) or in the action's `fail()` data (`flash`). Controls that need
+  scripts start `disabled` until hydrated.
+- **Admin forms:** `use:enhance={sending}` (`lib/live.svelte.ts`: confirms via `data-confirm`, and empties the
+  form after a redirect, which SvelteKit alone does not), and on a page that has a query the action address is
+  `action('name')` (`lib/action.ts`): SvelteKit 3 lands a form's answer at the action's address, so a bare
+  `?/name` drops `?q=…` when a form is refused. A form action asked without `Accept: text/html` (curl,
+  Playwright's `request`) answers 200 with JSON `{type:'redirect',…}` instead of a 303.
+- Errors thrown in a `+server.ts` show SvelteKit's bare fallback page (`src/error.html`), not the site's error
+  page: endpoints answer with a redirect or JSON instead.
+- `ORIGIN` (compose, default `http://localhost:5000`) must be the address visitors use: forms are refused from
+  any other origin, and canonical links and the sitemap are built with it. `BEHIND_PROXY=N` is translated to
+  adapter-node's `ADDRESS_HEADER`/`XFF_DEPTH` in the web image's command.
+
+Tests
+- **No step a person would not take** in a test (sleeps, forced clicks, synthetic events, retries that act,
+  waits for network idle, page scripts that click or post): `tests/test_test_hygiene.py` scans every e2e and
+  unit file; a kept use goes on its allowlist with count and reason. Use cases (`usecases/*.spec.ts`) reach the
+  server only through a browser and import only `./lib`. A failing test is a product finding, not a test to bend.
+- **After a click that navigates, assert the destination first** (heading or URL): the old page may still have
+  a control of the same name (it did, twice). **A toast stays 6 s:** the same message expected a second time on
+  the same page proves nothing; check the state, or close the toast first.
+- **The rate limits count by the clock minute:** a test that runs into one allows for a new minute on the way.
+  Every browser of a run shares one address and the site takes 30 searches a minute from it: search through
+  `searchSite` / `searchAnswered` (support.ts), which wait the "too many requests" page out as a visitor would.
+- **Hand-kept lists that copy a registry** (theme lists in the tour and the theme scan, the sweep's pages, the
+  fixture count in `uvicorn_seed.py`, doc counts, every test cited in COVERAGE.md) are checked by
+  `tests/test_hand_lists.py`.
+- **E2E suite** (`e2e/playwright.config.ts`): projects `setup` (imports the fixtures, saves the admin session)
+  → `main` (2 workers; every test adds its own quotes with a `uid()` word through `addQuotes`, the admin API on
+  127.0.0.1:25601) → `global` (site-wide state: the theme scan; 1 worker) → `limits` (runs into the rate limits,
+  last). Every browser of a run shares one address.
+- **Stacks:** compose projects `zitatdatenbank_e2e` / `zitatdatenbank_docs` / `zitatdatenbank_test`, never the
+  default `zitatdatenbank`; ports 25600+ bound to 127.0.0.1; teardown `down -v --remove-orphans --rmi local`.
+  This VM also runs live stacks (`phytotron-*`, `vib-*`, `masonfall_dev-*`, `spdiag_demo-*`): never touch them.
+- Demo data = `e2e/docs/fixtures/*.csv` (≤200 rows from the two real sources, raw; `docs/seed.ts` imports and
+  cleans them like a first start); `*.csv` is gitignored elsewhere.
+- **Docs tour** (`scripts/docs-screenshots.sh`, own stack `zitatdatenbank_docs`; `PORT_BASE=25620` while the e2e
+  stack is up): the home page's quotes come from the seeded server (`uvicorn_seed.py`), drawn in request order,
+  so the tour's home visits keep their order and `HERO` pins the texts; a new fixture set means a new seed.
+  `data/data.tar.gz` (~53 MB, Git LFS) reaches the api container only via the `./data` bind mount.

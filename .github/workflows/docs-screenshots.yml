@@ -1,7 +1,7 @@
 name: Docs screenshots
 
 # Regenerates the docs screenshots (docs/screenshots/*.png) with
-# scripts/docs-screenshots.sh: builds the image, starts a throwaway stack,
+# scripts/docs-screenshots.sh: builds the images, starts a throwaway stack,
 # imports the demo quotes (e2e/docs/fixtures) and runs the docs tour
 # (e2e/playwright.docs.config.ts). The PNGs come back as the
 # `docs-screenshots` artifact - this workflow never commits. Unzip the
