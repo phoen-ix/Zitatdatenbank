@@ -1,27 +1,31 @@
-import { addQuotes, expect, heading, login, newAdmin, test, toast, uid } from './support'
+import { apiQuotes } from '../docs/seed'
+import { addQuotes, expect, heading, login, newAdmin, searchAnswered, test, uid } from './support'
 import type { Page } from '@playwright/test'
 
-/* Breadth: every page route (flask routes; the JSON ones are in api.spec.ts;
- * tests/test_hand_lists.py checks the lists against app.url_map) as guest and
- * as admin, in German and English. Each page must show its own heading or
- * landmark; the fixture fails on page errors, console errors (CSP) and 5xx.
- * That a guest is refused on every admin rule x method is walked in-process
- * (tests/test_admin_routes_refuse_guests.py); auth.spec.ts follows two. */
+/* Breadth: every page of the site (the JSON API is api.spec.ts; tests/test_hand_lists.py checks the
+ * lists against web/src/routes) as guest and as admin, in German and English. Each page must show
+ * its own heading or landmark; the fixture fails on page errors, console errors (CSP) and 5xx.
+ * That a guest is refused everywhere under /admin is walked in guests.global.spec.ts, and on every API
+ * route in backend/tests/test_routes_refuse_guests.py. */
 
 const L = {
   de: {
     random: 'Zufallszitat', browse: 'Zitate durchsuchen', authors: /^Alle Autoren/, tags: /^Alle Tags/,
-    search: 'Suche', results: /^Suchergebnisse für/, notFound: 'Keine Zitate gefunden.', more: /^Weitere Zitate von/,
+    search: 'Suche', results: /^Suchergebnisse für/, missing: 'Zitat nicht gefunden.', more: /^Weitere Zitate von/,
     credits: 'Credits & Lizenzinformationen', user: 'Benutzername', dashboard: 'Admin-Dashboard',
-    quotes: 'Zitate verwalten', add: 'Zitat hinzufügen', edit: /^Zitat bearbeiten #\d+/, missing: 'Zitat nicht gefunden.',
-    adminTags: 'Tags verwalten', settings: 'Einstellungen', backup: 'Backup', author: 'Autor',
+    author: 'Autor', saved: 'Gemerkte Zitate', logout: 'Abmelden', login: 'Anmelden',
+    quotes: 'Zitate verwalten', add: 'Zitat hinzufügen', edit: 'Zitat bearbeiten', manageTags: 'Tags verwalten',
+    editTag: 'Tag bearbeiten: humor', settings: 'Einstellungen', siteName: 'Seitenname', themes: 'Thema auswählen',
+    log: 'Protokoll', importing: 'Import & Export',
   },
   en: {
     random: 'Random Quote', browse: 'Browse Quotes', authors: /^All Authors/, tags: /^All Tags/,
-    search: 'Search', results: /^Search results for/, notFound: 'No quotes found.', more: /^More quotes by/,
+    search: 'Search', results: /^Search results for/, missing: 'Quote not found.', more: /^More quotes by/,
     credits: 'Credits & License Information', user: 'Username', dashboard: 'Admin Dashboard',
-    quotes: 'Manage Quotes', add: 'Add Quote', edit: /^Edit Quote #\d+/, missing: 'Quote not found.',
-    adminTags: 'Manage Tags', settings: 'Settings', backup: 'Backup', author: 'Author',
+    author: 'Author', saved: 'Saved quotes', logout: 'Logout', login: 'Login',
+    quotes: 'Manage Quotes', add: 'Add Quote', edit: 'Edit Quote', manageTags: 'Manage Tags',
+    editTag: 'Edit tag: humor', settings: 'Settings', siteName: 'Site Name', themes: 'Select Theme',
+    log: 'Log', importing: 'Import & Export',
   },
 }
 type Labels = (typeof L)['de']
@@ -29,33 +33,37 @@ type Labels = (typeof L)['de']
 const PUBLIC: [string, (p: Page, l: Labels) => Promise<void>][] = [
   ['/', (p, l) => expect(p.getByText(l.random)).toBeVisible()],
   ['/browse', (p, l) => heading(p, l.browse)],
-  ['/browse?sort=author_az&page=2', (p, l) => heading(p, l.browse)],
-  ['/browse?author=Oscar Wilde', (p, l) => expect(p.getByText(`${l.author}: Oscar Wilde`)).toBeVisible()],
-  ['/browse?tag=humor', (p) => expect(p.getByText('Tag: humor')).toBeVisible()],
-  ['/browse/authors', (p, l) => heading(p, l.authors)],
-  ['/browse/authors?letter=J', (p) => expect(p.getByRole('link', { name: /Johann Wolfgang von Goethe/ })).toBeVisible()],
-  ['/browse/tags', (p, l) => heading(p, l.tags)],
-  ['/browse/tags?page=2', (p, l) => heading(p, l.tags)],
+  ['/browse?sort=oldest&language=en', (p, l) => heading(p, l.browse)],
+  ['/authors', (p, l) => heading(p, l.authors)],
+  ['/authors?letter=J', (p) => expect(p.getByRole('link', { name: /Johann Wolfgang von Goethe/ })).toBeVisible()],
+  ['/authors/{author}', (p, l) => heading(p, `${l.author}: Oscar Wilde`)],
+  ['/tags', (p, l) => heading(p, l.tags)],
+  ['/tags?page=2', (p, l) => heading(p, l.tags)],
+  ['/tags/{tag}', (p) => heading(p, 'Tag: humor')],
   ['/search', (p, l) => heading(p, l.search)],
-  ['/search?q=life', (p, l) => heading(p, l.results)],
+  ['/search?q=life', (p, l) => searchAnswered(p).then(() => heading(p, l.results))],
   ['/quote/{id}', (p, l) => heading(p, l.more)],
-  ['/quote/999999999', (p, l) => expect(p.getByText(l.notFound)).toBeVisible()],
+  ['/quote/999999999', (p, l) => expect(p.getByText(l.missing)).toBeVisible()],
+  ['/favourites', (p, l) => heading(p, l.saved)],
   ['/credits', (p, l) => heading(p, l.credits)],
   ['/no-such-page', (p) => heading(p, '404')],
 ]
 
 const ADMIN: [string, (p: Page, l: Labels) => Promise<void>][] = [
   ['/login', (p, l) => heading(p, l.dashboard)], // signed in: straight on to the dashboard
-  ['/admin/', (p, l) => heading(p, l.dashboard)],
+  ['/admin', (p, l) => heading(p, l.dashboard)],
   ['/admin/quotes', (p, l) => heading(p, l.quotes)],
-  ['/admin/quotes?q=Wilde', (p, l) => heading(p, l.quotes)],
+  ['/admin/quotes?q=life', (p, l) => heading(p, l.quotes)],
+  ['/admin/quotes?tag={tagId}', (p, l) => heading(p, l.quotes)],
   ['/admin/quotes/add', (p, l) => heading(p, l.add)],
-  ['/admin/quotes/{id}/edit', (p, l) => heading(p, l.edit)],
-  ['/admin/quotes/999999999/edit', (p, l) => expect(toast(p)).toContainText(l.missing)],
-  ['/admin/tags', (p, l) => heading(p, l.adminTags)],
-  ['/admin/tags?q=humor', (p, l) => heading(p, l.adminTags)],
-  ['/admin/settings', (p, l) => heading(p, l.settings)],
-  ['/admin/backup', (p, l) => heading(p, l.backup)],
+  ['/admin/quotes/{id}/edit', (p, l) => heading(p, new RegExp(`^${l.edit} #\\d+$`))],
+  ['/admin/tags', (p, l) => heading(p, l.manageTags)],
+  ['/admin/tags?q=humor', (p, l) => heading(p, l.manageTags)],
+  ['/admin/tags/{tagId}', (p, l) => heading(p, l.editTag)],
+  ['/admin/settings', (p, l) => expect(p.getByLabel(l.siteName)).toBeVisible()],
+  ['/admin/settings/themes', (p, l) => heading(p, l.themes)],
+  ['/admin/backup', (p, l) => heading(p, l.log)],
+  ['/admin/import', (p, l) => heading(p, l.importing)],
 ]
 
 async function visit(page: Page, path: string, check: () => Promise<void>): Promise<void> {
@@ -64,13 +72,23 @@ async function visit(page: Page, path: string, check: () => Promise<void>): Prom
   await check()
 }
 
+/** A quote by Oscar Wilde tagged "humor", and the addresses of the three: `{id}`, `{author}`, `{tag}` (`{tagId}`: its number). */
+async function places(): Promise<(path: string) => string> {
+  const [id] = await addQuotes([{ text: `Sweep ${uid()}`, author: 'Oscar Wilde', tags: 'humor', language: 'en' }])
+  const quote = (await apiQuotes({ ids: String(id) }))[0]
+  const author = `${quote.author!.id}-${quote.author!.slug}`
+  const tag = `${quote.tags[0].id}-${quote.tags[0].slug}`
+  return (path) =>
+    path.replace('{id}', String(id)).replace('{author}', author).replace('{tag}', tag).replace('{tagId}', String(quote.tags[0].id))
+}
+
 for (const lang of ['de', 'en'] as const) {
   const l = L[lang]
 
-  test(`guest (${lang}): every public page renders`, async ({ page, adminPage }) => {
-    const [id] = await addQuotes(adminPage, [{ text: `Sweep ${uid()}`, author: 'Oscar Wilde' }])
+  test(`guest (${lang}): every public page renders`, async ({ page }) => {
+    const at = await places()
     if (lang === 'en') await page.goto('/set-lang/en')
-    for (const [path, check] of PUBLIC) await visit(page, path.replace('{id}', String(id)), () => check(page, l))
+    for (const [path, check] of PUBLIC) await visit(page, at(path), () => check(page, l))
     await visit(page, '/login', () => expect(page.getByLabel(l.user)).toBeVisible())
     expect((await page.request.get('/logout')).status(), 'GET /logout').toBe(405)
   })
@@ -78,12 +96,10 @@ for (const lang of ['de', 'en'] as const) {
   test(`admin (${lang}): every page renders, public ones too`, async ({ page }) => {
     await login(page, '/login', newAdmin()) // its own: the sign-out at the end ends every session of the admin
     await heading(page, L.de.dashboard)
-    const [id] = await addQuotes(page, [{ text: `Sweep ${uid()}`, author: 'Oscar Wilde' }])
+    const at = await places()
     if (lang === 'en') await page.goto('/set-lang/en')
-    for (const [path, check] of [...PUBLIC, ...ADMIN]) {
-      await visit(page, path.replace('{id}', String(id)), () => check(page, l))
-    }
-    await page.getByRole('button', { name: lang === 'de' ? 'Abmelden' : 'Logout' }).click()
-    await expect(page.getByRole('link', { name: lang === 'de' ? 'Anmelden' : 'Login' })).toBeVisible()
+    for (const [path, check] of [...PUBLIC, ...ADMIN]) await visit(page, at(path), () => check(page, l))
+    await page.getByRole('button', { name: l.logout }).click()
+    await expect(page.getByRole('link', { name: l.login })).toBeVisible()
   })
 }

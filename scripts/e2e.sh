@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# The e2e suite (e2e/tests, inventory in e2e/COVERAGE.md): build the prod image,
-# start a throwaway stack under its own compose project, run the suite against
+# The e2e suite (e2e/tests, inventory in e2e/COVERAGE.md): build the prod images,
+# start a throwaway stack (db, api, web) under its own compose project, run the suite against
 # it (the setup project imports the demo quotes), tear everything down again.
 #
 #   scripts/e2e.sh [playwright args]          e.g. --grep backup, --repeat-each=3
 #
-# PORT_BASE (default 25600): the app on 127.0.0.1:PORT_BASE.
+# PORT_BASE (default 25600): the site on 127.0.0.1:PORT_BASE, the API (for the suite's helpers
+# only) on the port after it.
 # COMPOSE_PROJECT_NAME (default zitatdatenbank_e2e): must end in _e2e or _docs,
 # so teardown's `down -v` never hits a real stack. ARTIFACTS: Playwright's test
 # results and HTML report, plus the stack log on failure (default: a temp dir).
@@ -20,6 +21,7 @@ ARTIFACTS="${ARTIFACTS:-$(mktemp -d)}"
 ARTIFACTS="$(mkdir -p "$ARTIFACTS" && cd "$ARTIFACTS" && pwd)"   # absolute: the script cds away
 cd "$ROOT"
 export PORT_BASE="${PORT_BASE:-25600}"
+export API_PORT="${API_PORT:-$((PORT_BASE + 1))}"
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-zitatdatenbank_e2e}"
 
 case "$COMPOSE_PROJECT_NAME" in
@@ -47,9 +49,10 @@ compose up -d --build --wait
 
 cd e2e
 E2E_BASE_URL="http://localhost:$PORT_BASE" \
-  DOCS_ADMIN_USERNAME="$ADMIN_USERNAME" \
-  DOCS_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
-  DOCS_WEB_CONTAINER="$COMPOSE_PROJECT_NAME-web" \
-  DOCS_DB_CONTAINER="$COMPOSE_PROJECT_NAME-db" \
+  E2E_API_URL="http://localhost:$API_PORT" \
+  E2E_ADMIN_USERNAME="$ADMIN_USERNAME" \
+  E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+  E2E_API_CONTAINER="$COMPOSE_PROJECT_NAME-api" \
+  E2E_DB_CONTAINER="$COMPOSE_PROJECT_NAME-db" \
   PLAYWRIGHT_HTML_OUTPUT_DIR="$ARTIFACTS/playwright-report" PLAYWRIGHT_HTML_OPEN=never \
   npx playwright test --output "$ARTIFACTS/test-results" "$@"

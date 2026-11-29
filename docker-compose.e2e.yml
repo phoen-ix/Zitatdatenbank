@@ -9,7 +9,7 @@
 #   removes it) and /data stays empty, so the ~516k-quote auto-import from
 #   data/data.tar.gz never runs - the stack starts with an empty database
 # - the small CSV fixtures in e2e/docs/fixtures are mounted read-only at
-#   /fixtures; e2e/docs/seed.ts imports them with `flask import-csv`
+#   /fixtures; e2e/docs/seed.ts imports them with `python -m cli import-csv`
 services:
   db:
     container_name: ${COMPOSE_PROJECT_NAME}-db
@@ -18,12 +18,23 @@ services:
     healthcheck:
       start_interval: 2s
 
+  api:
+    container_name: ${COMPOSE_PROJECT_NAME}-api
+    restart: "no"
+    # Published for the suite's own helpers only (adding quotes through the admin API): a real
+    # stack never publishes the API.
+    ports:
+      - "127.0.0.1:${API_PORT:-25601}:8000"
+    volumes: !override
+      - ./e2e/docs/fixtures:/fixtures:ro
+    healthcheck:
+      start_interval: 2s
+
   web:
     container_name: ${COMPOSE_PROJECT_NAME}-web
     restart: "no"
     ports: !override
       - "127.0.0.1:${PORT_BASE:-25600}:5000"
-    volumes: !override
-      - ./e2e/docs/fixtures:/fixtures:ro
-    healthcheck:
-      start_interval: 2s
+    environment:
+      - ORIGIN=http://localhost:${PORT_BASE:-25600}
+      - SESSION_COOKIE_SECURE=false

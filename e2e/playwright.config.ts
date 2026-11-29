@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 /* The e2e suite (./tests, inventory in COVERAGE.md). Run it through
  * scripts/e2e.sh, which starts the stack; by hand against a running one:
  *
- *   E2E_BASE_URL=http://localhost:25600 DOCS_WEB_CONTAINER=zitatdatenbank_e2e-web npx playwright test
+ *   E2E_BASE_URL=http://localhost:25600 E2E_ADMIN_PASSWORD=… npx playwright test   (see docs/seed.ts)
  *
  * `setup` imports the demo quotes and signs the admin in once (.auth/admin.json).
  * `main` runs in parallel; every test owns its quotes and tags (unique words).

@@ -10,6 +10,9 @@ services:
       MYSQL_PASSWORD:      ${DB_PASSWORD:?set DB_PASSWORD in .env}
       # Upgrade an existing data directory in place when the image moves to a newer major (dump first).
       MARIADB_AUTO_UPGRADE: "1"
+    # Full-text search over German and English: index two-letter words and the default stopwords
+    # ("und", "to", "be", ...). Both apply when an index is built, so they belong to the server.
+    command: ["--innodb-ft-min-token-size=2", "--innodb-ft-enable-stopword=OFF"]
     volumes:
       - ./mariadb-data:/var/lib/mysql
     healthcheck:
@@ -19,17 +22,14 @@ services:
       retries: 5
       start_period: 30s
 
-  web:
-    build: .
-    container_name: zitatdatenbank
-    ports:
-      - "${WEB_PORT:-5000}:5000"
+  api:
+    build: ./backend
+    container_name: zitatdatenbank-api
     volumes:
       - ./backups:/backups
       - ./data:/data
     environment:
-      - FLASK_APP=app.py
-      - SECRET_KEY=${SECRET_KEY}
+      - SECRET_KEY=${SECRET_KEY:?set SECRET_KEY in .env}
       - DB_HOST=db
       - DB_PORT=3306
       - DB_NAME=${DB_NAME:-zitatdatenbank}
@@ -38,15 +38,46 @@ services:
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
-      - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-true}
-      - BEHIND_PROXY=${BEHIND_PROXY:-0}
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      # The first start imports and cleans ~517k quotes before the server listens (several minutes):
+      # until then a failed check does not count, and it is asked every 5 s so "healthy" comes promptly.
+      start_period: 30m
+      start_interval: 5s
+
+  # The site. The only service that publishes a port; it reads everything from the api over the
+  # compose network and passes the visitor's address on (the api counts rate limits by it).
+  web:
+    build: ./web
+    container_name: zitatdatenbank
+    ports:
+      - "${WEB_PORT:-5000}:5000"
+    environment:
+      - API_URL=http://api:8000
+      # The address visitors use, e.g. https://zitate.example.org. Forms are only accepted from it
+      # (CSRF), and canonical links and the sitemap are built with it.
+      - ORIGIN=${ORIGIN:-http://localhost:5000}
+      - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-true}
+      # The number of reverse proxies in front: the visitor's address is that many entries from the
+      # right in X-Forwarded-For (0: the connection's own address). Rate limits count by it.
+      - BEHIND_PROXY=${BEHIND_PROXY:-0}
+      # A CSV upload (admin import) may be this big; everything else is small.
+      - BODY_SIZE_LIMIT=21M
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:5000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s
