@@ -6,11 +6,10 @@ Three containers: `db` (MariaDB 12.3) ← `api` (FastAPI, Python 3.15, SQLAlchem
 port) ← `web` (SvelteKit 3, Svelte 5, TypeScript, adapter-node; the only published port). README.md (German
 first, then English) is the user doc.
 
-**Rewrite in progress on branch `rewrite`** (from a Flask app; fresh start: no legacy data, URLs or API shapes
-to keep). All milestones of the plan (M0–M6) are done: backend, API, admin API, backups, public site, themes,
-SEO, admin pages, the e2e suite, docs tour, README, CI workflow. Committed as six milestone commits (each holds
-its milestone's files in their final state: the branch is tested at its tip) and pushed as `rewrite` on
-2026-11-29. No PR, merge into `main` or deployment unless asked.
+**Rewritten in November 2026** from a Flask app (a fresh start: no legacy data, URLs or API shapes to keep), in
+six milestone commits `Rewrite M1` … `M6`. Each holds its milestone's files in their final state: the history
+was tested at its tip, not commit by commit. On `main` since 2026-11-29 (the branch `rewrite` is the same
+history). Finished work goes to `main`; no deployment unless asked.
 
 ## Commands
 ```bash
