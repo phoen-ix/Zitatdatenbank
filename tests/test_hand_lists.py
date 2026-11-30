@@ -95,7 +95,7 @@ def test_the_counts_in_the_docs_are_true():
     for section in coverage.split("\n## ")[1:]:
         kind = "route" if section.startswith("Routes × roles") else "feature"
         for line in section.splitlines():
-            if line.startswith("| ") and not line.startswith("| Route |") and not line.startswith("| Feature |"):
+            if line.startswith("| ") and not re.match(r"\| (?:Route|Feature) +\|", line):
                 row = [c.strip() for c in line.strip("|").split("|")]
                 # one item per mark: a row may cover part of a feature here (✅) and the rest elsewhere (❌)
                 cells[kind] += re.findall("[✅❌]", " ".join(row[2:4] if kind == "route" else row[1:]))
@@ -122,9 +122,10 @@ def test_every_test_the_coverage_cites_exists():
     a note may follow in brackets or after a semicolon."""
     titles: dict[str, list[str]] = {}
     for path in (ROOT / "e2e/tests").rglob("*.ts"):
-        found = re.findall(r"\btest\(\s*'((?:[^'\\]|\\.)*)'", path.read_text())
+        # Prettier writes a title with an apostrophe in double quotes.
+        found = re.findall(r"""\btest\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")""", path.read_text())
         spec = path.name.removesuffix(".ts").removesuffix(".spec")
-        titles.setdefault(spec, []).extend(t.replace("\\'", "'") for t in found)
+        titles.setdefault(spec, []).extend((a or b).replace("\\'", "'") for a, b in found)
 
     def unknown(cited: str, specs: list[str]) -> str:
         """What is left of `cited` once every title at its front is taken off: '' when all of it is known."""
@@ -177,9 +178,9 @@ def test_the_hand_over_table_counts_its_own_rows():
     listed, followed, last, elsewhere = map(
         int, re.search(r"\*\*Items:\*\* (\d+) hand-overs - (\d+) followed here \(U1-U(\d+)\), (\d+) by", table).groups()
     )
-    rows = re.findall(r"^\| U(\d+) \|", table, re.M)
+    rows = re.findall(r"^\| U(\d+) +\|", table, re.M)  # Prettier pads a cell to its column's width
     tests = re.findall(
-        r"\btest\('U(\d+) ", "".join(p.read_text() for p in (ROOT / "e2e/tests/usecases").glob("*.spec.ts"))
+        r"\btest\(['\"]U(\d+) ", "".join(p.read_text() for p in (ROOT / "e2e/tests/usecases").glob("*.spec.ts"))
     )
     assert sorted(map(int, rows)) == sorted(map(int, tests)) == list(range(1, followed + 1)) and last == followed
     assert elsewhere == len(re.findall(r"^\| .* \| `auth", table.split("## Followed elsewhere")[1], re.M))

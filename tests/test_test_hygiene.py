@@ -44,10 +44,10 @@ E2E_RULES: dict[str, re.Pattern[str]] = {
     "dispatch": re.compile(r"\.dispatchEvent\("),
     "focus-blur": re.compile(r"\.(?:focus|blur)\(\)|new FocusEvent\("),
     # A click, and the next statement leaves the page: the reload cancels what the click started.
-    "click-then-leave": re.compile(r"\.click\([^)]*\)\n\s*" + _LEAVE),
+    "click-then-leave": re.compile(r"\.click\([^)]*\);?\n\s*" + _LEAVE),
     # A click, an absence that is true on the old page already, and away: nothing was waited for.
     "click-absent-leave": re.compile(
-        r"\.click\([^)]*\)\n\s*await expect\([^\n]*(?:toHaveCount\(0\)|toBeHidden\(|\.not\.)[^\n]*\n\s*" + _LEAVE
+        r"\.click\([^)]*\);?\n\s*await expect\([^\n]*(?:toHaveCount\(0\)|toBeHidden\(|\.not\.)[^\n]*\n\s*" + _LEAVE
     ),
 }
 UNIT_RULES: dict[str, re.Pattern[str]] = {
@@ -252,7 +252,9 @@ def test_the_scan_catches_what_it_is_for():
     await page.goto(`/quote/${id}`)
 """
     assert _e2e_findings(dismissed) == {"click-absent-leave": 1}
+    assert _e2e_findings(dismissed.replace(")\n", ");\n")) == {"click-absent-leave": 1}
     assert _e2e_findings("  await save.click()\n  await page.reload()\n") == {"click-then-leave": 1}
+    assert _e2e_findings("  await save.click();\n  await page.reload();\n") == {"click-then-leave": 1}
     assert _e2e_findings("await page.waitForTimeout(300)\nawait row.click({ force: true })") == {
         "wait": 1,
         "force": 1,
