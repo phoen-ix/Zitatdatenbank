@@ -47,7 +47,8 @@ SESSION_COOKIE_SECURE=false).
   (`de.ts` is the source, `en.ts` typed against it), `lib/components/`, `routes/`.
 - `e2e/`: own Node package. `tests/` (specs; `usecases/` the hand-overs), `docs/` (screenshot tour, seed,
   fixtures), `COVERAGE.md` (inventory, the acceptance list), `COVERAGE.c.md` (hand-overs).
-- `tests/`: `test_test_hygiene.py`, `test_hand_lists.py`. `scripts/`: `e2e.sh`, `docs-screenshots.sh`, `test-db.sh`.
+- `tests/`: `test_test_hygiene.py`, `test_hand_lists.py`. `scripts/`: `e2e.sh`, `docs-screenshots.sh`, `test-db.sh`, `lock.sh`
+  (fleet copy).
 
 ## Invariants
 Backend
