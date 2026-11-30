@@ -52,7 +52,10 @@ export function typing(node: HTMLElement, options: Typing) {
 
   function step(): void {
     while (current < runs.length && !runs[current]!.text.data) current++;
-    if (current === runs.length) return finish(true);
+    if (current === runs.length) {
+      finish(true);
+      return;
+    }
     const { typed, rest, text } = runs[current]!;
     const character = text.data.charAt(0);
     text.data = text.data.slice(1);

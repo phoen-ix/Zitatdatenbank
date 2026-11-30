@@ -9,7 +9,10 @@ export const live = $state({ on: false });
  * redirect back to the page, where SvelteKit alone would leave the name just added, the ticks, the file. */
 export const sending: SubmitFunction = ({ submitter, cancel, formElement }) => {
   const question = submitter?.dataset.confirm;
-  if (question && !confirm(question)) return cancel();
+  if (question && !confirm(question)) {
+    cancel();
+    return;
+  }
   return async ({ result, update }) => {
     if (result.type === 'redirect') HTMLFormElement.prototype.reset.call(formElement); // a field may be named "reset"
     await update();
