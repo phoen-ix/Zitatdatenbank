@@ -41,7 +41,9 @@ services:
       start_period: 30s
 
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      target: runtime   # the last stage, test, is CI's API test image
     container_name: zitatdatenbank-api
     volumes:
       - ./backups:/backups

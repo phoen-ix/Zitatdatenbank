@@ -1,0 +1,26 @@
+# The API: flat modules in this folder (no package; `uvicorn --factory app:create_app`). Edit the ranges, then
+# `mise x uv@0.13.10 -- bash scripts/lock.sh . backend` (from the repository root) for the hashed locks.
+[project]
+name = "zitatdatenbank-api"
+version = "0"
+description = "The quote database's API (FastAPI, SQLAlchemy, Alembic on MariaDB)."
+requires-python = ">=3.15"
+dependencies = [
+    "fastapi>=0.163,<1",
+    "uvicorn[standard]>=0.54,<1",
+    "SQLAlchemy>=2.1.9,<3",
+    "PyMySQL>=1.2.3,<2",
+    "alembic>=1.20.1,<2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1,<10",
+    "httpx2>=2.16,<3",  # FastAPI's TestClient
+    "ruff==0.17.6",
+]
+
+# The tests need the test database (scripts/test-db.sh up).
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

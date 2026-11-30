@@ -1,12 +1,12 @@
-FROM python:3.15.2-slim-trixie
+FROM python:3.15.2-slim-trixie AS runtime
 
 WORKDIR /app
 
 # mariadb-client: backups (mariadb-dump) and restores (mariadb).
 RUN apt-get update && apt-get install -y --no-install-recommends mariadb-client && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.lock .
+RUN pip install --require-hashes --no-deps --no-cache-dir -r requirements.lock
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && mkdir -p /backups /data
@@ -27,3 +27,10 @@ ENTRYPOINT ["/entrypoint.sh"]
 # `cli start`: schema, admin, import, cleanup. Then one server process: the cache and the rate limiter
 # live in it, and its thread pool serves requests side by side.
 CMD ["sh", "-c", "python -m cli start && exec uvicorn app:create_app --factory --host 0.0.0.0 --port 8000"]
+
+# Test image (CI's API tests): the runtime plus pytest and httpx2 from the dev lock; the checkout's backend/ is
+# mounted over /app.
+FROM runtime AS test
+USER root
+RUN pip install --require-hashes --no-deps --no-cache-dir -r requirements-dev.lock
+USER 1000:1000

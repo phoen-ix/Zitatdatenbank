@@ -192,7 +192,7 @@ Technik: MariaDB 12.3 · Python 3.15, FastAPI, SQLAlchemy 2, Alembic · Node 26,
 ## Entwicklung
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -r backend/requirements.txt
+python3 -m venv .venv && .venv/bin/pip install --require-hashes --no-deps --no-cache-dir -r backend/requirements-dev.lock
 (cd web && npm ci) && (cd e2e && npm ci && npx playwright install chromium)
 
 scripts/test-db.sh up                                  # MariaDB im Arbeitsspeicher, 127.0.0.1:25610
@@ -200,7 +200,11 @@ scripts/test-db.sh up                                  # MariaDB im Arbeitsspeic
 .venv/bin/python -m pytest tests                       # Wächter: Testhygiene, handgepflegte Listen
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 (cd web && npm run check && npm run lint && npm test && npm run build)
+mise x uv@0.13.10 -- bash scripts/lock.sh . backend   # nach einer Änderung an einer pyproject.toml
 ```
+
+Die Abhängigkeiten stehen als Bereiche in `pyproject.toml` (Wurzel: Wächter, `backend/`: API) und werden nur aus den
+gehashten `requirements*.lock` installiert.
 
 Lokal starten, gegen die Test-Datenbank:
 
@@ -451,7 +455,7 @@ Stack: MariaDB 12.3 · Python 3.15, FastAPI, SQLAlchemy 2, Alembic · Node 26, S
 ## Development
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -r backend/requirements.txt
+python3 -m venv .venv && .venv/bin/pip install --require-hashes --no-deps --no-cache-dir -r backend/requirements-dev.lock
 (cd web && npm ci) && (cd e2e && npm ci && npx playwright install chromium)
 
 scripts/test-db.sh up                                  # MariaDB in memory, 127.0.0.1:25610
@@ -459,7 +463,11 @@ scripts/test-db.sh up                                  # MariaDB in memory, 127.
 .venv/bin/python -m pytest tests                       # guards: test hygiene, hand-kept lists
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 (cd web && npm run check && npm run lint && npm test && npm run build)
+mise x uv@0.13.10 -- bash scripts/lock.sh . backend   # after changing a pyproject.toml
 ```
+
+Dependencies are ranges in `pyproject.toml` (root: the guards, `backend/`: the API) and are installed only from the
+hashed `requirements*.lock`.
 
 Run it locally, against the test database:
 

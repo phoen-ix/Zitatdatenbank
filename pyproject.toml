@@ -1,5 +1,19 @@
-# Tooling config (ruff, pytest). The API lives flat in backend/ (no package) with its tests in backend/tests
-# (own pytest.ini: they need the test database); tests/ holds the checks that need none.
+# The repository's guards (tests/: no database) and the ruff config outside backend/. The API is its own project
+# in backend/ (flat modules, no package; its tests need the test database). Edit the ranges, then
+# `mise x uv@0.13.10 -- bash scripts/lock.sh . backend` for the hashed requirements*.lock of both.
+[project]
+name = "zitatdatenbank"
+version = "0"
+description = "Repository guards: the test-hygiene scan and the hand-kept lists."
+requires-python = ">=3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1,<10",
+    "ruff==0.17.6",
+]
+
 [tool.ruff]
 target-version = "py315"
 line-length = 120

@@ -13,6 +13,8 @@ history). Finished work goes to `main`; no deployment unless asked.
 
 ## Commands
 ```bash
+python3 -m venv .venv && .venv/bin/pip install --require-hashes --no-deps --no-cache-dir -r backend/requirements-dev.lock
+mise x uv@0.13.10 -- bash scripts/lock.sh . backend   # pyproject.toml (ranges) → hashed requirements*.lock, both projects
 scripts/test-db.sh up                              # in-memory MariaDB, 127.0.0.1:25610 (project zitatdatenbank_test)
 (cd backend && ../.venv/bin/python -m pytest)      # API tests: MariaDB only, schema rebuilt from the migrations
 .venv/bin/python -m pytest tests                   # hygiene scan + hand-kept lists (no database)
@@ -23,10 +25,11 @@ scripts/e2e.sh [playwright args]                   # throwaway stack zitatdatenb
 (cd backend && ../.venv/bin/alembic revision --autogenerate -m "…")   # after a model change, against the test db
 docker compose exec api python -m cli import-csv|import-quotes|cleanup-quotes|create-admin …
 ```
-Backup round trips need `mariadb-dump`: skipped locally, never with `CI=1`; run them in the api image:
+Backup round trips need `mariadb-dump`: skipped locally, never with `CI=1`; run them in the api image's test stage
+(`docker build --target test -t <test image> backend`, pytest from `backend/requirements-dev.lock`):
 `docker run --rm -u 0 --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app -e CI=1 -e
 TEST_DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:3306/zitatdatenbank?charset=utf8mb4'
---entrypoint sh <api image> -c "pip install -q pytest httpx2; python -m pytest -p no:cacheprovider"`.
+--entrypoint python <test image> -m pytest -p no:cacheprovider`.
 Local look at the real data: container `zitatdatenbank_dev-db` (127.0.0.1:25611, volume
 `zitatdatenbank_dev_db`, throwaway) may hold the full dataset; run `uvicorn app:create_app --factory --port 25612`
 in `backend/` (DATABASE_URL, SECRET_KEY) and `node build` in `web/` (API_URL, ORIGIN, PORT=25613,
