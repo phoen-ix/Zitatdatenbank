@@ -222,7 +222,7 @@ test.describe('browse', () => {
       .click();
     await heading(page, `Autor: Renamed ${w}`);
     const right = new URL(page.url()).pathname;
-    const id = right.match(/\/authors\/(\d+)-/)![1];
+    const id = /\/authors\/(\d+)-/.exec(right)![1];
     for (const wrong of [`/authors/${id}`, `/authors/${id}-someone-else`, `/authors/${id}-`]) {
       const res = await page.goto(wrong);
       expect(res!.request().redirectedFrom()?.url(), wrong).toContain(wrong);
@@ -303,7 +303,7 @@ test.describe('browse', () => {
 test.describe('authors and tags', () => {
   const names = (page: Page) => page.locator('.name-grid a');
   const count = async (page: Page, name: RegExp) =>
-    Number((await page.getByRole('heading', { name }).innerText()).match(/\(([\d.]+)\)/)![1]!.replace(/\D/g, ''));
+    Number(/\(([\d.]+)\)/.exec(await page.getByRole('heading', { name }).innerText())![1]!.replace(/\D/g, ''));
 
   test('the letter bar filters the authors; "Alle" shows them all; an author opens their quotes', async ({ page }) => {
     await page.goto('/authors');
@@ -586,7 +586,7 @@ test('the site, the robots file and the sitemap name the same pages', async ({ p
   const [id] = await addQuotes([{ text: `Mapped ${w}`, author: `Mapped ${w}`, tags: `map-${w}` }]);
   const robots = await (await request.get('/robots.txt')).text();
   expect(robots).toContain('Disallow: /admin');
-  const sitemap = robots.match(/^Sitemap: (.+)$/m)![1]!;
+  const sitemap = /^Sitemap: (.+)$/m.exec(robots)![1]!;
   expect(new URL(sitemap).pathname).toBe('/sitemap.xml');
 
   const index = await (await request.get('/sitemap.xml')).text();

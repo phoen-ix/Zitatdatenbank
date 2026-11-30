@@ -69,7 +69,6 @@ const HERO = {
 };
 
 test.beforeAll(async ({ browser }, info) => {
-  const baseURL = info.project.use.baseURL!;
   await seedQuotes();
   const english = await apiQuotes({ language: 'en', limit: '100' }); // the fixtures: 59 English quotes
   wilde = english.find((q) => q.text.startsWith('To live is the rarest thing'))!;

@@ -470,7 +470,7 @@ test.describe('import and export', () => {
     await expect(row(page, 'Imported one')).toContainText(`Importer ${w}`);
     await row(page, 'Imported two').getByRole('link', { name: 'Bearbeiten' }).click();
     await expect(page.getByLabel('Sprache')).toHaveValue('en');
-    const id = page.url().match(/quotes\/(\d+)\/edit/)![1];
+    const id = /quotes\/(\d+)\/edit/.exec(page.url())![1];
     await page.goto(`/quote/${id}`);
     await expect(page.getByText(`Quelle: Collection ${w}`)).toBeVisible();
     await expect(page.locator('.quote-text br')).toHaveCount(1);
