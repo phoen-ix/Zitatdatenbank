@@ -238,13 +238,11 @@ test.describe('admin', () => {
     for (const n of ['one', 'two']) {
       await expect(page.getByLabel('CSV-Datei')).toHaveValue('');
       await expect(page.getByLabel('Quelle')).toHaveValue('');
-      await page
-        .getByLabel('CSV-Datei')
-        .setInputFiles({
-          name: `${n}.csv`,
-          mimeType: 'text/csv',
-          buffer: Buffer.from(`quote,author,category\nFile ${n} ${w},,\n`),
-        });
+      await page.getByLabel('CSV-Datei').setInputFiles({
+        name: `${n}.csv`,
+        mimeType: 'text/csv',
+        buffer: Buffer.from(`quote,author,category\nFile ${n} ${w},,\n`),
+      });
       await page.getByLabel('Quelle').fill(`Source ${n} ${w}`);
       await page.getByRole('button', { name: 'Importieren' }).click();
       await expect(page.getByLabel('Quelle')).toHaveValue(''); // this import went through (the message is the same both times)

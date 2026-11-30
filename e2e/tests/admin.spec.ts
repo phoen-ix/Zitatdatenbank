@@ -500,13 +500,11 @@ test.describe('import and export', () => {
 
     // The form is still good for the right file, on the same page.
     const w = uid();
-    await page
-      .getByLabel('CSV-Datei')
-      .setInputFiles({
-        name: 'right.csv',
-        mimeType: 'text/csv',
-        buffer: Buffer.from(`quote,author,category\nAfter the refusal ${w},,\n`),
-      });
+    await page.getByLabel('CSV-Datei').setInputFiles({
+      name: 'right.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`quote,author,category\nAfter the refusal ${w},,\n`),
+    });
     await page.getByRole('button', { name: 'Importieren' }).click();
     await expect(toast(page)).toContainText('Zitate importiert: 1');
     await page.goto(`/admin/quotes?q=${w}`);
