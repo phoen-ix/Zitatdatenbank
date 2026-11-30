@@ -22,7 +22,9 @@ NOT_SWEPT: dict[str, str] = {}
 def _themes() -> dict[str, bool]:
     """The theme registry (web/src/lib/themes.ts): name -> animated, in its order."""
     registry = THEMES_TS[THEMES_TS.index("export const THEMES") :]
-    found = re.findall(r"^  (\w+): \{\n    label: .*\n    colors: .*\n    animated: (true|false)", registry, re.M)
+    found = re.findall(
+        r"^  (\w+): \{\n    label: [^\n]*\n    colors: \{[^}]*\},\n    animated: (true|false)", registry, re.M
+    )
     return {name: animated == "true" for name, animated in found}
 
 
