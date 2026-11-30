@@ -5,3 +5,6 @@ bf0c9536b18d483a61ae19255d194957f8b8e0d1
 
 # style: format web/ and e2e/ with Prettier (fleet .prettierrc, width 120)
 77d5b44a981bceb2166db077d266adcfb9f12dad
+
+# style: Prettier's second pass over two specs
+79ee0c8e8158d7727f98e624787d3b89e26586a4
