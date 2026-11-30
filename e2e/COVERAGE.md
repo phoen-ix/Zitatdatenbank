@@ -95,16 +95,16 @@ guest, a removed account, a signed-out, forged or expired token, changing nothin
 | Credits: both sources, licences, external links in a new tab | ✅ public › credits name both sources and licences, links open in a new tab |
 | Unknown page: 404, way home | ✅ public › an unknown page is a 404 with a way home |
 | Language switch: stays on the page, lasts, unknown language ignored | ✅ public › the language switch keeps the page and lasts |
-| Language switch: foreign Referer not followed | ❌ (c) `web/src/lib/urls.test.ts › a redirect target taken from the request` |
+| Language switch: foreign Referer not followed | ❌ (c) `web/tests/urls.test.ts › a redirect target taken from the request` |
 | robots.txt, sitemap index, sitemap files list the pages, quotes, authors and tags | ✅ public › the site, the robots file and the sitemap name the same pages |
 | Copy a quote: its lines, its author (or "Unbekannt") and citation; "Kopiert" for a moment | ✅ visitor › copy and share › "Kopieren" puts the quote and its author on the clipboard, and says so for a moment |
 | Share (author, text with citation, address) where the device can share; no button where it cannot | ✅ visitor › copy and share › "Teilen" hands the quote, its author and its address to the device, where the device can share |
 | Save from a list; the saved page (last saved first, after a reload too); un-save there | ✅ visitor › saved quotes › a quote saved on a list is on "Favoriten", the last saved first, also after a reload; un-saved there, it leaves at once |
 | Save from the home page and the detail page | ✅ visitor › saved quotes › the home page and the detail page save too |
 | Saved quotes follow from tab to tab, and are this browser's alone | ✅ visitor › saved quotes › saving in one tab shows in the other at once; another visitor has none of it |
-| Saved quotes: what the browser's storage may hold (broken, foreign or doubled entries) | ❌ (c) `web/src/lib/urls.test.ts › saved quotes read from storage` |
+| Saved quotes: what the browser's storage may hold (broken, foreign or doubled entries) | ❌ (c) `web/tests/urls.test.ts › saved quotes read from storage` |
 | Without scripts: read, search, page; the buttons that need scripts are disabled | ✅ visitor › without scripts a visitor still reads, searches and pages; what needs scripts is switched off, not dead |
-| Themes: no WCAG A/AA violation (axe; contrast above all) on home, a list, a quote, search results, the authors and the login form, in all 14 | ✅ themes.global › <theme> (one test per theme; the colours themselves: `web/src/lib/themes.test.ts › what a theme is drawn with`) |
+| Themes: no WCAG A/AA violation (axe; contrast above all) on home, a list, a quote, search results, the authors and the login form, in all 14 | ✅ themes.global › <theme> (one test per theme; the colours themselves: `web/tests/themes.test.ts › what a theme is drawn with`) |
 
 ## Sign-in (`auth.spec.ts`, `guests.global.spec.ts`)
 
@@ -116,7 +116,7 @@ guest, a removed account, a signed-out, forged or expired token, changing nothin
 | Wrong password, unknown user (one message; the name stays in the form, the password does not) | ✅ auth › a wrong password or an unknown user is refused with one message |
 | Protected page → login → back to that page (`next`) | ✅ auth › a guest sent to the login page lands on the page they asked for |
 | Protected page as guest: "Bitte melden Sie sich an.", focus on the username | ✅ auth › a guest who opens an admin page is asked to sign in |
-| `next` pointing elsewhere (`https://…`, `javascript:`) is ignored | ❌ (c) `web/src/lib/urls.test.ts › a redirect target taken from the request` |
+| `next` pointing elsewhere (`https://…`, `javascript:`) is ignored | ❌ (c) `web/tests/urls.test.ts › a redirect target taken from the request` |
 | Guest posting to an admin action | ✅ auth › a guest cannot change anything by posting to an admin action |
 | Everything under `/admin` (pages, their data, form actions sent plainly and by script, downloads) × guest, made-up session, signed-out session, changed token: the login page, nothing changed | ✅ guests.global › <who> is sent to the login page by every page, form action and endpoint under /admin, and changes nothing (the walk reads the routes folder: guests.global › the walk finds every page, form action and endpoint of the admin area, and knows what each form sends) |
 | Signed out in another tab, an admin action → sign in → back on the list the form was on (never the action), nothing changed | ✅ auth › signed out in another tab, "Löschen" asks to sign in first, then the admin is back and nothing is deleted |
@@ -133,7 +133,7 @@ guest, a removed account, a signed-out, forged or expired token, changing nothin
 | Refused edit keeps the fields the admin cleared; the next save keeps them cleared | ✅ admin › quotes › fields cleared before a refused edit stay cleared, and the next save keeps them so |
 | "Abbrechen" | ✅ admin › quotes › "Abbrechen" leaves a quote as it was |
 | Delete quote: one confirmation, dismissed / accepted | ✅ admin › quotes › delete a quote after one confirmation; dismissing it keeps the quote |
-| Edit, delete, bulk action, tag add, rename and delete return to the list as the admin left it (search, filter, page), also after a refused form; never off-site | ✅ repeat › admin › two edits in a row, two deletes from one search, two bulk actions on one search, two tags in a row, two tag deletes from one filter, admin › tags › a renamed tag keeps its quotes and its address; a name another tag has is refused; off-site `next` ❌ (c) `web/src/lib/urls.test.ts › a redirect target taken from the request` |
+| Edit, delete, bulk action, tag add, rename and delete return to the list as the admin left it (search, filter, page), also after a refused form; never off-site | ✅ repeat › admin › two edits in a row, two deletes from one search, two bulk actions on one search, two tags in a row, two tag deletes from one filter, admin › tags › a renamed tag keeps its quotes and its address; a name another tag has is refused; off-site `next` ❌ (c) `web/tests/urls.test.ts › a redirect target taken from the request` |
 | Admin search: the words of a text, the authors and tags of that name offered (their quotes one click away), numbered pages of 50 | ✅ admin › quotes › the admin search finds the words of a text, offers the authors and tags of that name, and pages 50 at a time |
 | All quotes: Weiter and Zurück, 50 a page, count | ✅ admin › quotes › all quotes page 50 at a time with Weiter and Zurück |
 | Edit an unknown quote number | ✅ admin › quotes › an unknown quote number sends the editor back to the list |

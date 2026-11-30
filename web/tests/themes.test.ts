@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { COLOR_KEYS, THEMES, contrast, deriveTokens, onColor, readable, resolveTheme, themeCss, themeVersion } from './themes.js'
+import { COLOR_KEYS, THEMES, contrast, deriveTokens, onColor, readable, resolveTheme, themeCss, themeVersion } from '#lib/themes.js'
 
 describe('the theme registry', () => {
   it('has 5 colour schemes and 9 animated themes, each with all 11 colours', () => {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { parse } from './favourites.svelte.js'
-import { formatNumber, preferred, translate } from './i18n/index.js'
-import { localPath, sameSiteReferrer } from './localPath.js'
-import { authorUrl, excerpt, idOf, quoteUrl, tagUrl } from './urls.js'
+import { parse } from '#lib/favourites.svelte.js'
+import { formatNumber, preferred, translate } from '#lib/i18n/index.js'
+import { localPath, sameSiteReferrer } from '#lib/localPath.js'
+import { authorUrl, excerpt, idOf, quoteUrl, tagUrl } from '#lib/urls.js'
 
 describe('addresses', () => {
   it('carry the id and the readable tail', () => {

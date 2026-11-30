@@ -159,7 +159,7 @@ def test_every_test_the_coverage_cites_exists():
             file = cited_file or file
             if f"def {name.split('::')[-1]}(" not in (ROOT / file).read_text():
                 missing.append(f"{file}::{name}")
-    for file, title in re.findall(r"`(web/src/[\w./]+\.test\.ts) › ([^`]+)`", coverage):  # a vitest describe or test
+    for file, title in re.findall(r"`(web/tests/[\w./]+\.test\.ts) › ([^`]+)`", coverage):  # a vitest describe or test
         if f"'{title}'" not in (ROOT / file).read_text():
             missing.append(f"{file} › {title}")
     assert not missing
@@ -192,7 +192,7 @@ def test_git_ignores_no_source_file():
     test run in the working copy would notice."""
     listed = subprocess.run(
         ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--"]
-        + ["backend", "web/src", "web/static", "e2e/tests", "e2e/docs", "scripts", "tests", ".github"],
+        + ["backend", "web/src", "web/tests", "web/static", "e2e/tests", "e2e/docs", "scripts", "tests", ".github"],
         cwd=ROOT,
         capture_output=True,
         text=True,

@@ -4,7 +4,7 @@ import { addQuotes, expect, searchAnswered, setTheme, test, uid } from './suppor
 
 /* Every theme, looked at by a machine: the pages a visitor reads most, checked against WCAG 2 A and
  * AA (axe; colour contrast above all) in each of the 14 themes. The colours themselves are tested in
- * web/src/lib/themes.test.ts; this is what a browser makes of them, on the real markup.
+ * web/tests/themes.test.ts; this is what a browser makes of them, on the real markup.
  * Site-wide (the theme is the site's): project `global`. The default theme is put back at the end. */
 
 // The registry's order (web/src/lib/themes.ts): the 5 colour schemes, then the 9 animated themes.
