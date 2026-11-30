@@ -12,6 +12,15 @@ services:
     container_name: zitatdatenbank-db
     restart: unless-stopped
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    # The entrypoint starts as root, chowns the data directory and drops to mysql (uid 999)
+    # with gosu. That needs four capabilities; the rest of Docker's default set is gone.
+    cap_drop: [ALL]
+    cap_add:
+      - CHOWN            # chown of the data directory
+      - DAC_READ_SEARCH  # root walks a directory it does not own
+      - SETGID           # gosu: drop to mysql
+      - SETUID
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
       MYSQL_DATABASE:      ${DB_NAME:-zitatdatenbank}
@@ -52,6 +61,9 @@ services:
         condition: service_healthy
     restart: unless-stopped
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    # Runs as uid 1000 from the start (backend/Dockerfile): no capability to add back.
+    cap_drop: [ALL]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
       interval: 30s
@@ -85,6 +97,9 @@ services:
         condition: service_healthy
     restart: unless-stopped
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    # Runs as node (uid 1000) from the start (web/Dockerfile): no capability to add back.
+    cap_drop: [ALL]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:5000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
