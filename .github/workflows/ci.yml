@@ -46,12 +46,12 @@ jobs:
 
       # MariaDB is the only database, for the tests too: the stack's own `db` service, in memory.
       # The suite runs inside the api image: its Python, and its mariadb-dump for the backup round
-      # trips (never skipped with CI=1).
+      # trips (never skipped with CI=1). As root: the image runs as uid 1000, and pip installs pytest.
       - name: API tests
         run: |
           scripts/test-db.sh up
           docker build -t zitatdatenbank-api-under-test backend
-          docker run --rm --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app \
+          docker run --rm -u 0 --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app \
             -e CI=1 -e TEST_DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:3306/zitatdatenbank?charset=utf8mb4' \
             --entrypoint sh zitatdatenbank-api-under-test \
             -c "pip install -q --root-user-action=ignore pytest httpx2 && python -m pytest -p no:cacheprovider"

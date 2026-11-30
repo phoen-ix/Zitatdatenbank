@@ -24,7 +24,7 @@ scripts/e2e.sh [playwright args]                   # throwaway stack zitatdatenb
 docker compose exec api python -m cli import-csv|import-quotes|cleanup-quotes|create-admin …
 ```
 Backup round trips need `mariadb-dump`: skipped locally, never with `CI=1`; run them in the api image:
-`docker run --rm --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app -e CI=1 -e
+`docker run --rm -u 0 --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app -e CI=1 -e
 TEST_DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:3306/zitatdatenbank?charset=utf8mb4'
 --entrypoint sh <api image> -c "pip install -q pytest httpx2; python -m pytest -p no:cacheprovider"`.
 Local look at the real data: container `zitatdatenbank_dev-db` (127.0.0.1:25611, volume
