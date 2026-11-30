@@ -199,7 +199,7 @@ scripts/test-db.sh up                                  # MariaDB im Arbeitsspeic
 (cd backend && ../.venv/bin/python -m pytest)          # API-Tests (nur MariaDB; Schema aus den Migrationen)
 .venv/bin/python -m pytest tests                       # Wächter: Testhygiene, handgepflegte Listen
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
-(cd web && npm run check && npm run lint && npm test && npm run build)
+(cd web && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build)
 mise x uv@0.13.10 -- bash scripts/lock.sh . backend   # nach einer Änderung an einer pyproject.toml
 ```
 
@@ -462,7 +462,7 @@ scripts/test-db.sh up                                  # MariaDB in memory, 127.
 (cd backend && ../.venv/bin/python -m pytest)          # API tests (MariaDB only; schema from the migrations)
 .venv/bin/python -m pytest tests                       # guards: test hygiene, hand-kept lists
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
-(cd web && npm run check && npm run lint && npm test && npm run build)
+(cd web && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build)
 mise x uv@0.13.10 -- bash scripts/lock.sh . backend   # after changing a pyproject.toml
 ```
 

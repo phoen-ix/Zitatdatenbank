@@ -56,7 +56,7 @@ jobs:
       - name: Audit dependencies
         run: pipx run pip-audit -r backend/requirements.lock --require-hashes --no-deps --disable-pip --progress-spinner off
 
-  # The site (SvelteKit): types, lint, unit tests, production build.
+  # The site (SvelteKit): types, lint, formatting, unit tests, production build.
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -73,8 +73,9 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - run: npm ci --no-audit --no-fund
-      - run: npm run check
+      - run: npm run typecheck
       - run: npm run lint
+      - run: npm run format:check
       - run: npm test
       - run: npm run build
 
@@ -126,9 +127,12 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
 
-      - name: Typecheck and lint the e2e code
+      - name: Typecheck, lint and format-check the e2e code
         working-directory: e2e
-        run: npm run typecheck && npm run lint
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run format:check
 
       - name: E2E suite
         run: ARTIFACTS="$RUNNER_TEMP/e2e-run" scripts/e2e.sh

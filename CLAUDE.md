@@ -19,8 +19,8 @@ scripts/test-db.sh up                              # in-memory MariaDB, 127.0.0.
 (cd backend && ../.venv/bin/python -m pytest)      # API tests: MariaDB only, schema rebuilt from the migrations
 .venv/bin/python -m pytest tests                   # hygiene scan + hand-kept lists (no database)
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
-(cd web && npm run check && npm run lint && npm test && npm run build)   # svelte-check, eslint, vitest, build
-(cd e2e && npm run typecheck && npm run lint)
+(cd web && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build)   # svelte-check, eslint, prettier, vitest, build
+(cd e2e && npm run typecheck && npm run lint && npm run format:check)   # npm run format fixes
 scripts/e2e.sh [playwright args]                   # throwaway stack zitatdatenbank_e2e (web 25600, api 25601) + suite
 (cd backend && ../.venv/bin/alembic revision --autogenerate -m "…")   # after a model change, against the test db
 docker compose exec api python -m cli import-csv|import-quotes|cleanup-quotes|create-admin …
