@@ -17,47 +17,47 @@ def _now() -> datetime:
 
 
 def _fulltext(name: str, column: str) -> Index:
-    return Index(name, column, mysql_prefix='FULLTEXT', mariadb_prefix='FULLTEXT')
+    return Index(name, column, mysql_prefix="FULLTEXT", mariadb_prefix="FULLTEXT")
 
 
 quote_tags = Table(
-    'quote_tags',
+    "quote_tags",
     Base.metadata,
-    Column('quote_id', ForeignKey('quote.id', ondelete='CASCADE'), primary_key=True),
-    Column('tag_id', ForeignKey('tag.id', ondelete='CASCADE'), primary_key=True, index=True),
+    Column("quote_id", ForeignKey("quote.id", ondelete="CASCADE"), primary_key=True),
+    Column("tag_id", ForeignKey("tag.id", ondelete="CASCADE"), primary_key=True, index=True),
 )
 
 
 class Author(Base):
     """One row per name; the column's collation decides which spellings are the same author (José = Jose)."""
 
-    __tablename__ = 'author'
-    __table_args__ = (_fulltext('ft_author_name', 'name'),)
+    __tablename__ = "author"
+    __table_args__ = (_fulltext("ft_author_name", "name"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True)
-    quote_count: Mapped[int] = mapped_column(default=0, server_default='0')
+    quote_count: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
 class Tag(Base):
-    __tablename__ = 'tag'
+    __tablename__ = "tag"
     __table_args__ = (
-        _fulltext('ft_tag_name', 'name'),
-        Index('ix_tag_count', text('quote_count DESC'), 'name'),  # the public tag list's order
+        _fulltext("ft_tag_name", "name"),
+        Index("ix_tag_count", text("quote_count DESC"), "name"),  # the public tag list's order
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True)
-    quote_count: Mapped[int] = mapped_column(default=0, server_default='0')
+    quote_count: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
 class Quote(Base):
-    __tablename__ = 'quote'
-    __table_args__ = (_fulltext('ft_quote_text', 'text'),)
+    __tablename__ = "quote"
+    __table_args__ = (_fulltext("ft_quote_text", "text"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     text: Mapped[str] = mapped_column(Text)
-    author_id: Mapped[int | None] = mapped_column(ForeignKey('author.id', ondelete='SET NULL'), index=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("author.id", ondelete="SET NULL"), index=True)
     language: Mapped[str] = mapped_column(CHAR(2), index=True)
     source: Mapped[str | None] = mapped_column(String(100))  # the collection it came with
     citation: Mapped[str | None] = mapped_column(String(500))  # where it is written: work, page, issue
@@ -66,7 +66,7 @@ class Quote(Base):
     # Exact duplicates are found by this hash; the database keeps it true when the text changes.
     # (MariaDB takes no NOT NULL on a generated column.)
     text_hash: Mapped[int | None] = mapped_column(
-        INTEGER(unsigned=True), Computed('CRC32(text)', persisted=True), index=True
+        INTEGER(unsigned=True), Computed("CRC32(text)", persisted=True), index=True
     )
     created_at: Mapped[datetime] = mapped_column(default=_now)
     updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now)
@@ -76,24 +76,24 @@ class Quote(Base):
 
 
 class AdminUser(Base):
-    __tablename__ = 'admin_user'
+    __tablename__ = "admin_user"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(100), unique=True)
     password_hash: Mapped[str] = mapped_column(String(256))
     # Raised by a sign-out and a new password: every token issued before carries the old one.
-    session_version: Mapped[int] = mapped_column(default=0, server_default='0')
+    session_version: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
 class Setting(Base):
-    __tablename__ = 'setting'
+    __tablename__ = "setting"
 
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[str | None] = mapped_column(Text)
 
 
 class BackupLog(Base):
-    __tablename__ = 'backup_log'
+    __tablename__ = "backup_log"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     ran_at: Mapped[datetime] = mapped_column(default=_now, index=True)
@@ -111,7 +111,7 @@ class Names:
 
     @staticmethod
     def clean(name: str | None) -> str:
-        return (name or '').strip()[:200].strip()
+        return (name or "").strip()[:200].strip()
 
     def _load(self, names: list[str]) -> None:
         for start in range(0, len(names), 1000):
@@ -129,7 +129,7 @@ class Names:
         self._load(list(unknown.values()))
         missing = [name for key, name in unknown.items() if key not in self.ids]
         if missing:
-            self.session.execute(insert(self.model).prefix_with('IGNORE'), [{'name': name} for name in missing])
+            self.session.execute(insert(self.model).prefix_with("IGNORE"), [{"name": name} for name in missing])
             self._load(missing)
         for key, name in unknown.items():
             if key not in self.ids:  # the database equates what fold() tells apart

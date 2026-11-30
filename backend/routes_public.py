@@ -24,17 +24,17 @@ from security import limit
 
 def available() -> None:
     if restoring.is_set():
-        raise HTTPException(503, 'maintenance', headers={'Retry-After': '30'})
+        raise HTTPException(503, "maintenance", headers={"Retry-After": "30"})
 
 
-router = APIRouter(prefix='/api/v1', dependencies=[Depends(available)])
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(available)])
 health_router = APIRouter()
 
 Db = Annotated[Session, Depends(get_session)]
-Language = Literal['de', 'en']
+Language = Literal["de", "en"]
 LOAD = (joinedload(Quote.author), selectinload(Quote.tags))
-DEFAULT_THEME = {'name': 'klassisch', 'colors': {}, 'effects': {}}
-DEFAULT_SITE_NAME = 'Zitatdatenbank'
+DEFAULT_THEME = {"name": "klassisch", "colors": {}, "effects": {}}
+DEFAULT_SITE_NAME = "Zitatdatenbank"
 SEARCH_HITS = 1000  # how many hits of a search can be paged through
 SEARCH_MS = 3000  # a search is ended after this long
 TYPICAL_LENGTH = 200  # characters of an average quote
@@ -112,73 +112,73 @@ class Today(BaseModel):
 def per_page(session: Session) -> int:
     def read() -> int:
         try:
-            return min(max(int(get_setting(session, 'quotes_per_page', '')), 5), 100)
+            return min(max(int(get_setting(session, "quotes_per_page", "")), 5), 100)
         except ValueError:
             return settings.QUOTES_PER_PAGE
 
-    return cached('quotes_per_page', read)
+    return cached("quotes_per_page", read)
 
 
 def totals(session: Session) -> dict:
     def count() -> dict:
         languages = dict(session.execute(select(Quote.language, func.count()).group_by(Quote.language)).all())
         return {
-            'quotes': sum(languages.values()),
-            'authors': session.scalar(select(func.count(Author.id))),
-            'tags': session.scalar(select(func.count(Tag.id))),
-            'languages': languages,
+            "quotes": sum(languages.values()),
+            "authors": session.scalar(select(func.count(Author.id))),
+            "tags": session.scalar(select(func.count(Tag.id))),
+            "languages": languages,
         }
 
-    return cached('totals', count, ttl=60)  # also changed from outside this process (the command line)
+    return cached("totals", count, ttl=60)  # also changed from outside this process (the command line)
 
 
 def found[T](row: T | None) -> T:
     if row is None:
-        raise HTTPException(404, 'not_found')
+        raise HTTPException(404, "not_found")
     return row
 
 
-@health_router.get('/health')
+@health_router.get("/health")
 def health(session: Db) -> dict:
-    session.execute(text('SELECT 1'))  # an error here is a 503 (app.py)
-    return {'status': 'ok', 'checks': {'database': 'ok'}}
+    session.execute(text("SELECT 1"))  # an error here is a 503 (app.py)
+    return {"status": "ok", "checks": {"database": "ok"}}
 
 
-@router.get('/site')
+@router.get("/site")
 def site(session: Db) -> dict:
     """What every page needs: the site's name, page size, theme and totals."""
 
     def theme() -> dict:
-        saved = json.loads(get_setting(session, 'theme', 'null')) or DEFAULT_THEME
-        if saved['name'] == 'custom':  # the default theme in the admin's own colours
-            saved['colors'] = json.loads(get_setting(session, 'theme_custom', '{}'))
+        saved = json.loads(get_setting(session, "theme", "null")) or DEFAULT_THEME
+        if saved["name"] == "custom":  # the default theme in the admin's own colours
+            saved["colors"] = json.loads(get_setting(session, "theme_custom", "{}"))
         return saved
 
     return {
-        'site_name': cached('site_name', lambda: get_setting(session, 'site_name') or DEFAULT_SITE_NAME),
-        'quotes_per_page': per_page(session),
-        'theme': cached('theme', theme),
-        'totals': totals(session),
+        "site_name": cached("site_name", lambda: get_setting(session, "site_name") or DEFAULT_SITE_NAME),
+        "quotes_per_page": per_page(session),
+        "theme": cached("theme", theme),
+        "totals": totals(session),
     }
 
 
-@router.get('/quotes', dependencies=[limit(120, 'read')])
+@router.get("/quotes", dependencies=[limit(120, "read")])
 def quotes(
     session: Db,
     language: Language | None = None,
     author: int | None = None,
     tag: int | None = None,
-    sort: Literal['newest', 'oldest'] = 'newest',
+    sort: Literal["newest", "oldest"] = "newest",
     after: int | None = None,
     before: int | None = None,
     limit: Annotated[int | None, Query(ge=1, le=100)] = None,
-    ids: Annotated[str | None, Query(pattern=r'^\d+(,\d+){0,99}$')] = None,
+    ids: Annotated[str | None, Query(pattern=r"^\d+(,\d+){0,99}$")] = None,
 ) -> QuoteList:
     """Quotes by number order, newest first, a page at a time: `next` and `prev` are the ids to pass as
     `after` and `before`. Or exactly the quotes named in `ids` (comma-separated, in that order)."""
     query = select(Quote).options(*LOAD)
     if ids:
-        wanted = [int(i) for i in ids.split(',')]
+        wanted = [int(i) for i in ids.split(",")]
         by_id = {q.id: q for q in session.scalars(query.where(Quote.id.in_(wanted))).unique()}
         items = [by_id[i] for i in dict.fromkeys(wanted) if i in by_id]
         return QuoteList(items=items, next=None, prev=None, total=len(items))
@@ -191,7 +191,7 @@ def quotes(
         query = query.join(quote_tags, quote_tags.c.quote_id == Quote.id).where(quote_tags.c.tag_id == tag)
 
     n = limit or per_page(session)
-    descending = sort == 'newest'
+    descending = sort == "newest"
     backwards = before is not None and after is None
     cursor = before if backwards else after
     if cursor is not None:
@@ -205,15 +205,15 @@ def quotes(
     else:
         prev, nxt = (rows[0].id if rows and after is not None else None), (rows[-1].id if more else None)
 
-    filters = [name for name, value in (('language', language), ('author', author), ('tag', tag)) if value]
+    filters = [name for name, value in (("language", language), ("author", author), ("tag", tag)) if value]
     total = None
     if not filters:
-        total = totals(session)['quotes']
-    elif filters == ['language']:
-        total = totals(session)['languages'].get(language, 0)
-    elif filters == ['author']:
+        total = totals(session)["quotes"]
+    elif filters == ["language"]:
+        total = totals(session)["languages"].get(language, 0)
+    elif filters == ["author"]:
         total = session.scalar(select(Author.quote_count).where(Author.id == author)) or 0
-    elif filters == ['tag']:
+    elif filters == ["tag"]:
         total = session.scalar(select(Tag.quote_count).where(Tag.id == tag)) or 0
     return QuoteList(items=rows, next=nxt, prev=prev, total=total)
 
@@ -238,26 +238,26 @@ def random_quote(session: Session, language: str | None) -> Quote | None:
     return session.scalar(skipped.limit(1))
 
 
-@router.get('/quotes/random', dependencies=[limit(30, 'random')])
+@router.get("/quotes/random", dependencies=[limit(30, "random")])
 def quote_random(session: Db, language: Language | None = None) -> QuoteOut:
     return found(random_quote(session, language))
 
 
-@router.get('/quotes/today', dependencies=[limit(120, 'read')])
+@router.get("/quotes/today", dependencies=[limit(120, "read")])
 def quote_today(session: Db, language: Language | None = None) -> Today:
     """The quote of the day: picked at random on the day's first request, then the same for everyone."""
     today = date.today()
-    key = f'qotd_{language or "all"}'
-    day, _, quote_id = (get_setting(session, key) or '').partition(':')
+    key = f"qotd_{language or 'all'}"
+    day, _, quote_id = (get_setting(session, key) or "").partition(":")
     quote = session.get(Quote, int(quote_id), options=LOAD) if day == today.isoformat() else None
     if quote is None:  # a new day, or the day's quote was deleted
         quote = found(random_quote(session, language))
-        set_setting(session, key, f'{today.isoformat()}:{quote.id}')
+        set_setting(session, key, f"{today.isoformat()}:{quote.id}")
         session.commit()
     return Today(date=today, quote=quote)
 
 
-@router.get('/quotes/{quote_id}', dependencies=[limit(120, 'read')])
+@router.get("/quotes/{quote_id}", dependencies=[limit(120, "read")])
 def quote_detail(session: Db, quote_id: int) -> QuoteDetail:
     quote = found(session.get(Quote, quote_id, options=LOAD))
     quote.related = []  # not a column: read by the response model
@@ -275,40 +275,40 @@ def named_page(
     return NamedPage(items=items, total=total, page=page, pages=max(math.ceil(total / n), 1))
 
 
-@router.get('/authors', dependencies=[limit(120, 'read')])
+@router.get("/authors", dependencies=[limit(120, "read")])
 def authors(
     session: Db,
-    letter: Annotated[str | None, Query(pattern=r'^[A-Za-z]$')] = None,
+    letter: Annotated[str | None, Query(pattern=r"^[A-Za-z]$")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> NamedPage:
     """Authors by name, optionally those starting with `letter`."""
-    where = [Author.name.like(f'{letter}%')] if letter else []
-    return named_page(session, Author, where, [Author.name], page, limit, f'authors:{letter}')
+    where = [Author.name.like(f"{letter}%")] if letter else []
+    return named_page(session, Author, where, [Author.name], page, limit, f"authors:{letter}")
 
 
-@router.get('/authors/{author_id}', dependencies=[limit(120, 'read')])
+@router.get("/authors/{author_id}", dependencies=[limit(120, "read")])
 def author(session: Db, author_id: int) -> Named:
     return found(session.get(Author, author_id))
 
 
-@router.get('/tags', dependencies=[limit(120, 'read')])
+@router.get("/tags", dependencies=[limit(120, "read")])
 def tags(
     session: Db,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> NamedPage:
     """Tags in use, the most used first."""
-    return named_page(session, Tag, [Tag.quote_count > 0], [Tag.quote_count.desc(), Tag.name], page, limit, 'tags')
+    return named_page(session, Tag, [Tag.quote_count > 0], [Tag.quote_count.desc(), Tag.name], page, limit, "tags")
 
 
-@router.get('/tags/{tag_id}', dependencies=[limit(120, 'read')])
+@router.get("/tags/{tag_id}", dependencies=[limit(120, "read")])
 def tag(session: Db, tag_id: int) -> Named:
     return found(session.get(Tag, tag_id))
 
 
 def search_terms(session: Session, q: str) -> list[str]:
-    shortest = cached('ft_min_token_size', lambda: session.scalar(text('SELECT @@innodb_ft_min_token_size')), ttl=86400)
+    shortest = cached("ft_min_token_size", lambda: session.scalar(text("SELECT @@innodb_ft_min_token_size")), ttl=86400)
     return terms(q, int(shortest))
 
 
@@ -354,21 +354,21 @@ def search_ids(
 
     def run() -> list[int]:
         try:
-            rows = session.execute(hits.prefix_with(f'/*+ MAX_EXECUTION_TIME({SEARCH_MS}) */')).all()
+            rows = session.execute(hits.prefix_with(f"/*+ MAX_EXECUTION_TIME({SEARCH_MS}) */")).all()
             return [row[0] for row in sorted(rows, key=rank)]
         except DBAPIError as error:
-            if 'interrupted' not in str(error.orig).lower():
+            if "interrupted" not in str(error.orig).lower():
                 raise
             session.rollback()
-            raise HTTPException(422, 'search_too_broad') from error
+            raise HTTPException(422, "search_too_broad") from error
 
-    return cached(f'search:{" ".join(words)}:{language}:{author}:{tag}', run)
+    return cached(f"search:{' '.join(words)}:{language}:{author}:{tag}", run)
 
 
-@router.get('/search', dependencies=[limit(30, 'search', pages=True)])
+@router.get("/search", dependencies=[limit(30, "search", pages=True)])
 def search(
     session: Db,
-    q: Annotated[str, Query(max_length=200)] = '',
+    q: Annotated[str, Query(max_length=200)] = "",
     language: Language | None = None,
     author: int | None = None,
     tag: int | None = None,
@@ -400,14 +400,14 @@ def search(
     )
 
 
-@router.get('/suggest', dependencies=[limit(120, 'suggest')])
-def suggest(session: Db, q: Annotated[str, Query(max_length=200)] = '') -> Suggestions:
+@router.get("/suggest", dependencies=[limit(120, "suggest")])
+def suggest(session: Db, q: Annotated[str, Query(max_length=200)] = "") -> Suggestions:
     """Authors and tags to offer while someone types."""
     words = search_terms(session, q)
     return Suggestions(authors=names_matching(session, Author, words), tags=names_matching(session, Tag, words))
 
 
-@router.get('/sitemap')
+@router.get("/sitemap")
 def sitemap(session: Db) -> dict[str, int]:
     """How many sitemap files each kind needs (ids in blocks of 50,000)."""
 
@@ -415,16 +415,16 @@ def sitemap(session: Db) -> dict[str, int]:
         highest = session.scalar(select(func.max(model.id)))
         return highest // SITEMAP_BLOCK + 1 if highest else 0
 
-    return cached('sitemap', lambda: {'quotes': blocks(Quote), 'authors': blocks(Author), 'tags': blocks(Tag)})
+    return cached("sitemap", lambda: {"quotes": blocks(Quote), "authors": blocks(Author), "tags": blocks(Tag)})
 
 
-@router.get('/sitemap/{kind}/{block}')
-def sitemap_block(session: Db, kind: Literal['quotes', 'authors', 'tags'], block: Annotated[int, Path(ge=0)]) -> list:
+@router.get("/sitemap/{kind}/{block}")
+def sitemap_block(session: Db, kind: Literal["quotes", "authors", "tags"], block: Annotated[int, Path(ge=0)]) -> list:
     """The ids of one block: plain ids for quotes, [id, slug] pairs for authors and tags in use."""
     first = block * SITEMAP_BLOCK
-    if kind == 'quotes':
+    if kind == "quotes":
         in_block = select(Quote.id).where(Quote.id >= first, Quote.id < first + SITEMAP_BLOCK)
         return list(session.scalars(in_block.order_by(Quote.id)))
-    model = Author if kind == 'authors' else Tag
+    model = Author if kind == "authors" else Tag
     in_block = select(model.id, model.name).where(model.id >= first, model.id < first + SITEMAP_BLOCK)
     return [[row_id, slugify(name)] for row_id, name in session.execute(in_block.where(model.quote_count > 0))]

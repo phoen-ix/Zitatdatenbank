@@ -6,7 +6,7 @@ from db import Base, engine
 
 def include_object(obj, name, type_, reflected, compare_to):
     # Its DESC column is text to Alembic, which would call the index changed in every comparison.
-    return name != 'ix_tag_count'
+    return name != "ix_tag_count"
 
 
 with engine.connect() as connection:

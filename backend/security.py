@@ -25,7 +25,7 @@ def _scrypt(password: str, salt: bytes) -> bytes:
 def hash_password(password: str) -> str:
     salt = os.urandom(16)
     return (
-        f'scrypt${_N}${_R}${_P}${base64.b64encode(salt).decode()}${base64.b64encode(_scrypt(password, salt)).decode()}'
+        f"scrypt${_N}${_R}${_P}${base64.b64encode(salt).decode()}${base64.b64encode(_scrypt(password, salt)).decode()}"
     )
 
 
@@ -35,7 +35,7 @@ DUMMY_HASH = hash_password(os.urandom(8).hex())
 
 def check_password(password: str, stored: str) -> bool:
     try:
-        _, _, _, _, salt, digest = stored.split('$')
+        _, _, _, _, salt, digest = stored.split("$")
         return hmac.compare_digest(_scrypt(password, base64.b64decode(salt)), base64.b64decode(digest))
     except ValueError:
         return False
@@ -48,17 +48,17 @@ def _sign(payload: str) -> str:
 def make_token(user_id: int, session_version: int) -> tuple[str, int]:
     """A signed `id.session_version.expiry`; returns it with the expiry (Unix seconds)."""
     expires = int(time.time()) + settings.SESSION_HOURS * 3600
-    payload = f'{user_id}.{session_version}.{expires}'
-    return f'{payload}.{_sign(payload)}', expires
+    payload = f"{user_id}.{session_version}.{expires}"
+    return f"{payload}.{_sign(payload)}", expires
 
 
 def read_token(token: str) -> tuple[int, int] | None:
     """(user id, session version) of a token that is ours and not expired, else None."""
-    payload, _, signature = token.rpartition('.')
+    payload, _, signature = token.rpartition(".")
     if not hmac.compare_digest(signature, _sign(payload)):
         return None
     try:
-        user_id, session_version, expires = (int(part) for part in payload.split('.'))
+        user_id, session_version, expires = (int(part) for part in payload.split("."))
     except ValueError:
         return None
     return (user_id, session_version) if expires > time.time() else None
@@ -97,13 +97,13 @@ limiter = Limiter()
 def client_ip(request: Request) -> str:
     """The visitor's address. The web server resolves it (BEHIND_PROXY) and passes it on; the API has no
     published port, so nobody else can set the header."""
-    return request.headers.get('x-client-ip') or (request.client.host if request.client else '')
+    return request.headers.get("x-client-ip") or (request.client.host if request.client else "")
 
 
 def bearer_token(request: Request) -> tuple[int, int] | None:
     """(user id, session version) of the request's token if it is one of ours; no database is asked."""
-    scheme, _, token = request.headers.get('authorization', '').partition(' ')
-    return read_token(token) if scheme.lower() == 'bearer' else None
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    return read_token(token) if scheme.lower() == "bearer" else None
 
 
 def limit(per_minute: int, scope: str, pages: bool = False):
@@ -114,16 +114,16 @@ def limit(per_minute: int, scope: str, pages: bool = False):
     set: reading pages is free, searching is not. A request with an admin's token is never counted."""
 
     def check(request: Request, response: Response) -> None:
-        if bearer_token(request) or (request.headers.get('x-site-page') and not pages):
+        if bearer_token(request) or (request.headers.get("x-site-page") and not pages):
             return
-        allowed, remaining, reset = limiter.hit(f'{scope}:{client_ip(request)}', per_minute)
+        allowed, remaining, reset = limiter.hit(f"{scope}:{client_ip(request)}", per_minute)
         headers = {
-            'X-RateLimit-Limit': str(per_minute),
-            'X-RateLimit-Remaining': str(remaining),
-            'X-RateLimit-Reset': str(reset),
+            "X-RateLimit-Limit": str(per_minute),
+            "X-RateLimit-Remaining": str(remaining),
+            "X-RateLimit-Reset": str(reset),
         }
         if not allowed:
-            raise HTTPException(429, 'rate_limited', headers={**headers, 'Retry-After': str(reset)})
+            raise HTTPException(429, "rate_limited", headers={**headers, "Retry-After": str(reset)})
         response.headers.update(headers)
 
     return Depends(check)

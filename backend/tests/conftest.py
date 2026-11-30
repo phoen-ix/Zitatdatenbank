@@ -4,11 +4,11 @@ A test that asks for `session` or `client` gets the migrated schema and leaves e
 import os
 
 # Before the app's modules are imported. TEST_DATABASE_URL, never DB_URL: every table is emptied.
-os.environ['DB_URL'] = os.environ.get(
-    'TEST_DATABASE_URL', 'mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4'
+os.environ["DB_URL"] = os.environ.get(
+    "TEST_DATABASE_URL", "mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4"
 )
-os.environ['SECRET_KEY'] = 'test-key-not-for-production'
-os.environ['ADMIN_PASSWORD'] = ''
+os.environ["SECRET_KEY"] = "test-key-not-for-production"
+os.environ["ADMIN_PASSWORD"] = ""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,13 +21,13 @@ from models import Author, Names, Quote, Tag
 from security import limiter
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope="session")
 def schema():
     """The tables as the migrations make them, from nothing on every run: the way a real database
     gets them, and no leftover from an earlier run or an experiment."""
     with engine.begin() as connection:
         Base.metadata.drop_all(connection)
-        connection.execute(text('DROP TABLE IF EXISTS alembic_version'))
+        connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
     cli.migrate()
 
 
@@ -42,7 +42,7 @@ def session(schema):
             connection.execute(table.delete())
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope="session")
 def app():
     """The API, built once: no database is touched. (The pure cleanup tests still name it, from when
     importing their module needed an app.)"""
@@ -59,12 +59,12 @@ def make_quote(session):
     """Adds a committed quote; the counts are brought up to date like after any real write."""
     made = 0
 
-    def make(text=None, author=None, tags=(), language='en', source=None, category=None, citation=None) -> Quote:
+    def make(text=None, author=None, tags=(), language="en", source=None, category=None, citation=None) -> Quote:
         nonlocal made
         made += 1
         quote = Quote(
-            text=text or f'Test quote number {made}',
-            author_id=Names(session, Author).id(author if author is not None else f'Author{made}'),
+            text=text or f"Test quote number {made}",
+            author_id=Names(session, Author).id(author if author is not None else f"Author{made}"),
             language=language,
             source=source,
             category=category,
@@ -86,4 +86,4 @@ def same_minute(monkeypatch):
     import time
 
     now = time.time() // 60 * 60 + 1
-    monkeypatch.setattr(time, 'time', lambda: now)
+    monkeypatch.setattr(time, "time", lambda: now)

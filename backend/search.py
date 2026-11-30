@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 import unicodedata
 
-_WORD = re.compile(r'\w+')
+_WORD = re.compile(r"\w+")
 MAX_TERMS = 8
 
 
 def fold(s: str) -> str:
     """Lower case without accents, as the database's collation compares (Über = uber)."""
-    return ''.join(c for c in unicodedata.normalize('NFKD', s.casefold()) if not unicodedata.combining(c))
+    return "".join(c for c in unicodedata.normalize("NFKD", s.casefold()) if not unicodedata.combining(c))
 
 
 def terms(q: str, min_length: int = 2) -> list[str]:
@@ -21,15 +21,15 @@ def terms(q: str, min_length: int = 2) -> list[str]:
 
 def boolean_query(words: list[str]) -> str:
     """Every word required; the last one as a prefix, since it may still be being typed (and there is no stemming)."""
-    return ' '.join(f'+{word}' for word in words) + '*'
+    return " ".join(f"+{word}" for word in words) + "*"
 
 
 def segments(text: str, words: list[str]) -> list[str]:
     """`text` cut into alternating plain and matching pieces, plain first: the words that start with
     one of `words` are the matching ones. Joined, the pieces are `text` again."""
     folded = [fold(word) for word in words]
-    pieces = ['']
-    for i, part in enumerate(re.split(r'(\w+)', text)):
+    pieces = [""]
+    for i, part in enumerate(re.split(r"(\w+)", text)):
         if not part:
             continue
         hit = i % 2 == 1 and fold(part).startswith(tuple(folded)) if folded else False
@@ -51,5 +51,5 @@ def has_phrase(text: str, words: list[str], min_length: int = 2) -> bool:
 
 def slugify(name: str) -> str:
     """The readable tail of a URL: /authors/12-johann-wolfgang-von-goethe. The id finds the row."""
-    ascii_name = unicodedata.normalize('NFKD', name.replace('ß', 'ss')).encode('ascii', 'ignore').decode()
-    return re.sub(r'[^a-z0-9]+', '-', ascii_name.lower()).strip('-')
+    ascii_name = unicodedata.normalize("NFKD", name.replace("ß", "ss")).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")

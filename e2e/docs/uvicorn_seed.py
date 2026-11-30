@@ -12,4 +12,4 @@ import random
 import uvicorn
 
 random.seed(13623)
-uvicorn.run('app:create_app', factory=True, host='0.0.0.0', port=8000, app_dir='.')  # the image's workdir
+uvicorn.run("app:create_app", factory=True, host="0.0.0.0", port=8000, app_dir=".")  # the image's workdir

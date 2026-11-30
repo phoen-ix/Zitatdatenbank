@@ -15,7 +15,7 @@ import settings
 # READ COMMITTED: every statement sees what other requests have committed, also late in a long cleanup.
 engine = create_engine(
     settings.DB_URL,
-    isolation_level='READ COMMITTED',
+    isolation_level="READ COMMITTED",
     pool_pre_ping=True,
     pool_recycle=3600,
     pool_size=10,
@@ -45,7 +45,7 @@ _cache_lock = threading.Lock()
 _SAY = text("INSERT INTO setting (`key`, value) VALUES ('data_version', :v) ON DUPLICATE KEY UPDATE value = :v")
 _ASK = text("SELECT value FROM setting WHERE `key` = 'data_version'")
 _version: str | None = None
-_version_asked = float('-inf')
+_version_asked = float("-inf")
 
 
 def _follow_other_writers(now: float) -> None:
@@ -88,7 +88,7 @@ def invalidate_cache() -> None:
     global _version
     version = str(time.time_ns())
     with engine.begin() as connection:
-        connection.execute(_SAY, {'v': version})
+        connection.execute(_SAY, {"v": version})
     with _cache_lock:
         _version = version
         _cache.clear()
