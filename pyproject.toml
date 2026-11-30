@@ -1,5 +1,5 @@
-# The repository's guards (tests/: no database) and the ruff config outside backend/. The API is its own project
-# in backend/ (flat modules, no package; its tests need the test database). Edit the ranges, then
+# The repository's guards (tests/: no database). The API is its own project in backend/ (flat modules, no
+# package; its tests need the test database). Edit the ranges, then
 # `mise x uv@0.13.10 -- bash scripts/lock.sh . backend` for the hashed requirements*.lock of both.
 [project]
 name = "zitatdatenbank"
@@ -13,17 +13,6 @@ dev = [
     "pytest>=9.1.1,<10",
     "ruff==0.17.6",
 ]
-
-[tool.ruff]
-target-version = "py315"
-line-length = 120
-src = ["backend", "tests"]
-
-[tool.ruff.lint]
-select = ["E", "F", "W", "I"]
-
-[tool.ruff.format]
-quote-style = "single"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
