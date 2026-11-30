@@ -52,8 +52,8 @@ test.beforeAll(async ({ browser }, info) => {
   const baseURL = info.project.use.baseURL!
   await seedQuotes()
   const english = await apiQuotes({ language: 'en', limit: '100' }) // the fixtures: 59 English quotes
-  ;[wilde] = english.filter((q) => q.text.startsWith('To live is the rarest thing'))
-  ;[twain] = english.filter((q) => q.text.startsWith('Good friends, good books'))
+  wilde = english.find((q) => q.text.startsWith('To live is the rarest thing'))!
+  twain = english.find((q) => q.text.startsWith('Good friends, good books'))!
   humor = english.flatMap((q) => q.tags).find((tag) => tag.name === 'humor')!
   another = english.find((q) => q.author?.name === 'Jane Austen')!
 

@@ -1,16 +1,9 @@
 {
-	"extends": "$app/tsconfig",
+	// SvelteKit's generated config (paths, rootDirs, $app/types), then the fleet's strict base over it.
+	"extends": ["$app/tsconfig", "./tsconfig.base.json"],
 	"compilerOptions": {
-		"strict": true,
-		"types": [
-			"$app/types",
-			"node"
-		]
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"types": ["$app/types", "node"]
 	},
-	"include": [
-		"src",
-		"tests",
-		"vite.config.ts",
-		"eslint.config.js"
-	]
+	"include": ["src", "tests", "vite.config.ts", "eslint.config.js"]
 }

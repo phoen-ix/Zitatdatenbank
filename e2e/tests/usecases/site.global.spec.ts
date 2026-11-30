@@ -135,7 +135,7 @@ test.describe('backup', () => {
     await expect(toast(admin)).toContainText('Backup erstellt.')
     const made = (await names()).filter((n) => !before.includes(n))
     expect(made).toHaveLength(1)
-    return made[0].trim()
+    return made[0]!.trim()
   }
 
   async function restore(admin: Page, name: string): Promise<void> {

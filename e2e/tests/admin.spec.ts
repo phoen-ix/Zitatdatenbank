@@ -22,7 +22,7 @@ test('the dashboard counts quotes, authors and tags and links to every admin pag
     ['Einstellungen', 'Einstellungen'],
     ['Backup', 'Backup'],
     ['Import & Export', 'Import & Export'],
-  ]) {
+  ] as const) {
     await page.goto('/admin')
     await page.getByRole('link', { name: link, exact: true }).click()
     await heading(page, title)
@@ -439,7 +439,7 @@ test.describe('import and export', () => {
     const file = await download
     expect(file.suggestedFilename()).toMatch(/^zitate_\d{4}_\d\d_\d\d\.csv$/)
     const exported = readFileSync(await file.path(), 'utf8')
-    expect(exported.split('\n')[0].trim()).toBe('quote,author,category,language,source,citation')
+    expect(exported.split('\n')[0]!.trim()).toBe('quote,author,category,language,source,citation')
     expect(exported).toContain(`"Imported one ${w}, with a comma",Importer ${w},"batch-${w}, csv-${w}, extra-${w}",en,Collection ${w},\r\n`)
     expect(exported).toContain(`Imported two ${w} // second line,,batch-${w},en,Collection ${w},\r\n`)
   })

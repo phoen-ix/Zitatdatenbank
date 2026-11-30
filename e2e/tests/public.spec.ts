@@ -66,7 +66,7 @@ test.describe('home', () => {
 
   test('the totals count a new quote, author and tag at once', async ({ page }) => {
     await page.goto('/')
-    const before = [await total(page, 'Zitate gesamt'), await total(page, 'Autoren'), await total(page, 'Tags')]
+    const before = [await total(page, 'Zitate gesamt'), await total(page, 'Autoren'), await total(page, 'Tags')] as const
     const w = uid()
     await addQuotes([{ text: `Totals ${w}`, author: `Author ${w}`, tags: `tag-${w}` }])
     await page.goto('/')
@@ -252,7 +252,7 @@ test.describe('browse', () => {
 test.describe('authors and tags', () => {
   const names = (page: Page) => page.locator('.name-grid a')
   const count = async (page: Page, name: RegExp) =>
-    Number((await page.getByRole('heading', { name }).innerText()).match(/\(([\d.]+)\)/)![1].replace(/\D/g, ''))
+    Number((await page.getByRole('heading', { name }).innerText()).match(/\(([\d.]+)\)/)![1]!.replace(/\D/g, ''))
 
   test('the letter bar filters the authors; "Alle" shows them all; an author opens their quotes', async ({ page }) => {
     await page.goto('/authors')
@@ -518,14 +518,14 @@ test('the site, the robots file and the sitemap name the same pages', async ({ p
   const [id] = await addQuotes([{ text: `Mapped ${w}`, author: `Mapped ${w}`, tags: `map-${w}` }])
   const robots = await (await request.get('/robots.txt')).text()
   expect(robots).toContain('Disallow: /admin')
-  const sitemap = robots.match(/^Sitemap: (.+)$/m)![1]
+  const sitemap = robots.match(/^Sitemap: (.+)$/m)![1]!
   expect(new URL(sitemap).pathname).toBe('/sitemap.xml')
 
   const index = await (await request.get('/sitemap.xml')).text()
-  const files = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)
+  const files = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname)
   expect(files[0]).toBe('/sitemaps/pages.xml')
   const all = (await Promise.all(files.map(async (file) => (await request.get(file)).text()))).join('')
-  const paths = [...all.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)
+  const paths = [...all.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname)
   for (const expected of ['/', '/browse', '/authors', '/tags', '/credits', `/quote/${id}`]) expect(paths).toContain(expected)
   const author = paths.find((path) => path.endsWith(`-mapped-${w}`) && path.startsWith('/authors/'))
   const tag = paths.find((path) => path.endsWith(`-map-${w}`) && path.startsWith('/tags/'))

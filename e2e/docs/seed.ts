@@ -17,7 +17,7 @@ export const DB_CONTAINER = process.env.E2E_DB_CONTAINER ?? 'zitatdatenbank_e2e-
 const IMPORTS = [
   ['/fixtures/quotes-de.csv', 'de', 'Zitatdatenbank'],
   ['/fixtures/quotes-en.csv', 'en', 'Kaggle'],
-]
+] as const
 
 export interface ApiQuote {
   id: number

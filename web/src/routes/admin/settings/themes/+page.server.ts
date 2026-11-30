@@ -25,7 +25,7 @@ export const actions: Actions = {
     const form = await event.request.formData()
     const name = text(form, 'theme_name')
     if (name !== 'custom' && !(name in THEMES)) return fail(422, { flash: { type: 'error' as const, key: 'internal_error' as const } })
-    const base = THEMES[name === 'custom' ? DEFAULT_THEME : name]
+    const base = THEMES[name === 'custom' ? DEFAULT_THEME : name]!
     const colors: Record<string, string> = {}
     for (const key of COLOR_KEYS) {
       const value = text(form, key).toLowerCase()

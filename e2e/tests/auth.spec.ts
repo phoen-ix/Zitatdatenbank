@@ -20,7 +20,7 @@ test('the admin signs in from the navbar and out again', async ({ page }) => {
 })
 
 test('a wrong password or an unknown user is refused with one message', async ({ page }) => {
-  for (const [user, password] of [['admin', 'wrong-password'], [`nobody-${uid()}`, ADMIN_PASSWORD]]) {
+  for (const [user, password] of [['admin', 'wrong-password'], [`nobody-${uid()}`, ADMIN_PASSWORD]] as const) {
     await page.goto('/login')
     await page.getByLabel('Benutzername').fill(user)
     await page.getByLabel('Passwort').fill(password)

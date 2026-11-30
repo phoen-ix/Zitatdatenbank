@@ -138,7 +138,7 @@ const HEX = /^#[0-9a-f]{6}$/i
 export function resolveTheme(saved: SavedTheme): Theme {
   const custom = saved.name === 'custom'
   const name = custom || !(saved.name in THEMES) ? DEFAULT_THEME : saved.name
-  const base = THEMES[name]
+  const base = THEMES[name]!
   const colors = { ...base.colors }
   for (const key of COLOR_KEYS) {
     const chosen = saved.colors[key]
@@ -167,13 +167,13 @@ export function luminance(color: string): number {
   const [r, g, b] = rgb(color).map((v) => {
     const s = v / 255
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  })
+  }) as Rgb
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 /** WCAG contrast ratio, 1 to 21. */
 export function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
   return (light + 0.05) / (dark + 0.05)
 }
 
@@ -190,7 +190,7 @@ export function readable(color: string, backgrounds: string[], ratio: number): s
   let best = color
   for (const target of [[0, 0, 0], [255, 255, 255]] as Rgb[]) {
     for (let step = 1; step <= 20; step++) {
-      const mixed = hex(from.map((v, i) => v + ((target[i] - v) * step) / 20) as Rgb)
+      const mixed = hex(from.map((v, i) => v + ((target[i]! - v) * step) / 20) as Rgb)
       if (worst(mixed) > worst(best)) best = mixed
       if (worst(mixed) >= ratio) return mixed
     }
@@ -200,7 +200,7 @@ export function readable(color: string, backgrounds: string[], ratio: number): s
 
 /** Every CSS custom property of a theme: its 11 colours as given (`--c-*`), and the ones text and
  * controls are drawn with, each readable (WCAG AA) on the surfaces it appears on. */
-export function deriveTokens(c: Colors): Record<string, string> {
+export function deriveTokens(c: Colors) {
   const surfaces = [c.color_bg, c.color_card_bg]
   return {
     '--c-navbar': c.color_navbar,

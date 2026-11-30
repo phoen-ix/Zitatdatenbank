@@ -5,8 +5,8 @@ import { COLOR_KEYS, THEMES, contrast, deriveTokens, onColor, readable, resolveT
 describe('the theme registry', () => {
   it('has 5 colour schemes and 9 animated themes, each with all 11 colours', () => {
     const names = Object.keys(THEMES)
-    expect(names.filter((name) => !THEMES[name].animated)).toEqual(['klassisch', 'modern', 'dunkel', 'wald', 'ozean'])
-    expect(names.filter((name) => THEMES[name].animated)).toHaveLength(9)
+    expect(names.filter((name) => !THEMES[name]!.animated)).toEqual(['klassisch', 'modern', 'dunkel', 'wald', 'ozean'])
+    expect(names.filter((name) => THEMES[name]!.animated)).toHaveLength(9)
     for (const theme of Object.values(THEMES)) {
       expect(Object.keys(theme.colors)).toEqual([...COLOR_KEYS])
       for (const color of Object.values(theme.colors)) expect(color).toMatch(/^#[0-9a-f]{6}$/)
@@ -46,7 +46,7 @@ describe('contrast', () => {
 
 describe('what a theme is drawn with', () => {
   it.each(Object.keys(THEMES))('%s: text, links, muted text, buttons and borders are readable', (name) => {
-    const c = THEMES[name].colors
+    const c = THEMES[name]!.colors
     const t = deriveTokens(c)
     for (const surface of [c.color_bg, c.color_card_bg]) {
       expect(contrast(t['--text'], surface), 'text').toBeGreaterThanOrEqual(7)
@@ -80,7 +80,7 @@ describe('resolveTheme', () => {
   it('lays the saved overrides over the defaults', () => {
     const theme = resolveTheme({ name: 'kosmos', colors: { color_navbar: '#123456' }, effects: { particle_count: 7 } })
     expect(theme.colors.color_navbar).toBe('#123456')
-    expect(theme.colors.color_bg).toBe(THEMES.kosmos.colors.color_bg)
+    expect(theme.colors.color_bg).toBe(THEMES.kosmos!.colors.color_bg)
     expect([theme.bodyClass, theme.particle_count, theme.typing_speed, theme.particle]).toEqual(['theme-kosmos', 7, 22, 'star'])
   })
 
@@ -95,13 +95,13 @@ describe('resolveTheme', () => {
       'custom',
       '',
       '#101010',
-      THEMES.klassisch.colors.color_navbar,
+      THEMES.klassisch!.colors.color_navbar,
     ])
   })
 
   it('falls back to the default theme for an unknown name and ignores what is not a colour', () => {
     const theme = resolveTheme({ name: 'gone', colors: { color_bg: 'url(x)' }, effects: {} })
-    expect([theme.name, theme.colors.color_bg]).toEqual(['klassisch', THEMES.klassisch.colors.color_bg])
+    expect([theme.name, theme.colors.color_bg]).toEqual(['klassisch', THEMES.klassisch!.colors.color_bg])
   })
 
   it('can switch typing and particles off', () => {

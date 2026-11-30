@@ -22,7 +22,7 @@ test('a second search from the results page shows only its own hits', async ({ p
   const [a, b] = [uid(), uid()]
   await addQuotes([{ text: `First find ${a}` }, { text: `Second find ${b}` }])
   await page.goto('/')
-  for (const [q, text] of [[a, `First find ${a}`], [b, `Second find ${b}`]]) {
+  for (const [q, text] of [[a, `First find ${a}`], [b, `Second find ${b}`]] as const) {
     await searchSite(page, q) // the navbar's field: the second time from the results of the first
     await heading(page, `Suchergebnisse für "${q}"`)
     await expect(page.locator('.quote-text')).toHaveText([text])

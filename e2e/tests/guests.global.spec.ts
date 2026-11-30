@@ -35,7 +35,7 @@ function targets(): Target[] {
       }
     }
     if (path.basename(file) === '+server.ts') {
-      for (const [, verb] of src().matchAll(/^export const (GET|POST|PUT|PATCH|DELETE)\b/gm)) found.push({ method: verb, route })
+      for (const [, verb] of src().matchAll(/^export const (GET|POST|PUT|PATCH|DELETE)\b/gm)) found.push({ method: verb!, route })
     }
   }
   return found

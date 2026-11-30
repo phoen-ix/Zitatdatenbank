@@ -11,7 +11,7 @@ import { defineConfig } from 'vitest/config'
 const root = readFileSync('node_modules/@sveltejs/kit/src/runtime/components/root.svelte', 'utf8')
 const announcer = /id="svelte-announcer"[^>]*?style="([^"]+)"/s.exec(root)
 if (!announcer) throw new Error('vite.config.ts: the route announcer of this SvelteKit has no inline style any more')
-const announcerStyle = `sha256-${createHash('sha256').update(announcer[1]).digest('base64')}` as const
+const announcerStyle = `sha256-${createHash('sha256').update(announcer[1]!).digest('base64')}` as const
 
 export default defineConfig({
   plugins: [

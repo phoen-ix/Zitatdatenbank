@@ -12,7 +12,7 @@
 
   /** What the form shows for a theme: its defaults, with the saved colours laid over if it is the saved one. */
   function colorsOf(name: string): Colors {
-    const base = THEMES[name in THEMES ? name : DEFAULT_THEME].colors
+    const base = THEMES[name in THEMES ? name : DEFAULT_THEME]!.colors
     const over = name === 'custom' ? saved.custom : name === saved.name ? saved.colors : {}
     return { ...base, ...over }
   }
@@ -49,7 +49,7 @@
 
   // Each card shows its theme's colours; set through the style object (the CSP allows no style attribute).
   function swatch(node: HTMLElement, name: string): void {
-    const c = name === 'custom' ? colorsOf('custom') : THEMES[name].colors
+    const c = name === 'custom' ? colorsOf('custom') : THEMES[name]!.colors
     node.style.background = `linear-gradient(90deg, ${c.color_navbar} 0 34%, ${c.color_bg} 34% 67%, ${c.color_accent} 67%)`
   }
 

@@ -75,11 +75,12 @@ async function visit(page: Page, path: string, check: () => Promise<void>): Prom
 /** A quote by Oscar Wilde tagged "humor", and the addresses of the three: `{id}`, `{author}`, `{tag}` (`{tagId}`: its number). */
 async function places(): Promise<(path: string) => string> {
   const [id] = await addQuotes([{ text: `Sweep ${uid()}`, author: 'Oscar Wilde', tags: 'humor', language: 'en' }])
-  const quote = (await apiQuotes({ ids: String(id) }))[0]
+  const quote = (await apiQuotes({ ids: String(id) }))[0]!
+  const humor = quote.tags[0]!
   const author = `${quote.author!.id}-${quote.author!.slug}`
-  const tag = `${quote.tags[0].id}-${quote.tags[0].slug}`
+  const tag = `${humor.id}-${humor.slug}`
   return (path) =>
-    path.replace('{id}', String(id)).replace('{author}', author).replace('{tag}', tag).replace('{tagId}', String(quote.tags[0].id))
+    path.replace('{id}', String(id)).replace('{author}', author).replace('{tag}', tag).replace('{tagId}', String(humor.id))
 }
 
 for (const lang of ['de', 'en'] as const) {

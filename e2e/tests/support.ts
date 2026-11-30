@@ -104,8 +104,8 @@ async function adminApi(method: string, path: string, body?: unknown): Promise<R
   return res
 }
 
-/** Adds quotes; returns their ids. */
-export async function addQuotes(quotes: NewQuote[]): Promise<number[]> {
+/** Adds quotes; returns their ids, one per quote (for a literal list a tuple: `const [id] = …` is a number). */
+export async function addQuotes<const T extends readonly NewQuote[]>(quotes: T): Promise<{ -readonly [K in keyof T]: number }> {
   const ids: number[] = []
   for (const q of quotes) {
     const tags = (q.tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean)
@@ -113,7 +113,7 @@ export async function addQuotes(quotes: NewQuote[]): Promise<number[]> {
     const res = await adminApi('POST', '/quotes', quote)
     ids.push(((await res.json()) as { id: number }).id)
   }
-  return ids
+  return ids as { -readonly [K in keyof T]: number }
 }
 
 /** Makes `name` the site's theme, with its own colours and effects (site-wide: project `global` only). */
