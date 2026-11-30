@@ -32,7 +32,7 @@ services:
     # ("und", "to", "be", ...). Both apply when an index is built, so they belong to the server.
     command: ["--innodb-ft-min-token-size=2", "--innodb-ft-enable-stopword=OFF"]
     volumes:
-      - ./mariadb-data:/var/lib/mysql
+      - ./data/db:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -45,6 +45,7 @@ services:
     container_name: zitatdatenbank-api
     volumes:
       - ./backups:/backups
+      # data.tar.gz and what it unpacks to; data/db below it is MariaDB's (uid 999), not read here.
       - ./data:/data
     environment:
       - SECRET_KEY=${SECRET_KEY:?set SECRET_KEY in .env}

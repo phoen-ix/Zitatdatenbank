@@ -12,7 +12,7 @@
 # results and HTML report, plus the stack log on failure (default: a temp dir).
 #
 # The stack has no bind mounts (docker-compose.e2e.yml): it never reads
-# data/data.tar.gz or a local mariadb-data/, and ignores a local .env.
+# data/data.tar.gz or a local data/db/, and ignores a local .env.
 # Node + `npm ci` in e2e/ are the caller's.
 set -euo pipefail
 

@@ -51,7 +51,7 @@ Die API läuft als UID 1000 und schreibt in `data/` und `backups/` (beide im Rep
 
 ### Von Version 1 (Flask)
 
-Version 2 ist neu geschrieben und beginnt mit einer leeren Datenbank: Ein `mariadb-data/` der alten Version wird nicht übernommen (vor dem ersten Start wegsichern oder entfernen), alte Backups lassen sich nicht einspielen, und die frühere API (`/api/quotes`, `/api/random`) heißt jetzt `/api/v1/…` mit anderen Antworten.
+Version 2 ist neu geschrieben und beginnt mit einer leeren Datenbank: Ein `mariadb-data/` der alten Version wird nicht übernommen (wegsichern oder entfernen, nicht nach `data/db/` verschieben), alte Backups lassen sich nicht einspielen, und die frühere API (`/api/quotes`, `/api/random`) heißt jetzt `/api/v1/…` mit anderen Antworten.
 
 ## Funktionen
 
@@ -185,7 +185,8 @@ Technik: MariaDB 12.3 · Python 3.15, FastAPI, SQLAlchemy 2, Alembic · Node 26,
 
 - **Backup und Restore:** in der Verwaltung unter **Backup**. Ein Backup enthält Zitate, Autoren und Tags (nicht die Einstellungen und Admins). Ein heruntergeladenes Backup kommt zurück, indem man die Datei unter ihrem Namen (`zitate_backup_….tar.gz`) nach `./backups` kopiert; dann steht sie in der Liste zum Wiederherstellen. Ein Backup passt zur Version der App, die es erstellt hat.
 - **Große Importe** laufen über die Kommandozeile (siehe [CLI](#cli-befehle)); die Website zeigt neue Zitate innerhalb einer Sekunde.
-- **MariaDB-Upgrade:** Der `db`-Service setzt `MARIADB_AUTO_UPGRADE=1`, `mariadb-data/` wird beim ersten Start mit einer neueren Major-Version aktualisiert. Vorher einen geprüften Dump anlegen: Ein Major-Upgrade lässt sich nicht zurückrollen.
+- **Datenbank-Verzeichnis:** `data/db/`. Eine Installation der Version 2, die es noch als `mariadb-data/` hat, verschiebt es bei gestopptem Stack: `docker compose down && mv mariadb-data data/db`.
+- **MariaDB-Upgrade:** Der `db`-Service setzt `MARIADB_AUTO_UPGRADE=1`, `data/db/` wird beim ersten Start mit einer neueren Major-Version aktualisiert. Vorher einen geprüften Dump anlegen: Ein Major-Upgrade lässt sich nicht zurückrollen.
 - **Die Volltextsuche** braucht die Server-Optionen aus `docker-compose.yml` (`--innodb-ft-min-token-size=2 --innodb-ft-enable-stopword=OFF`); mit einer eigenen MariaDB müssen sie dort gesetzt sein, bevor die Tabellen entstehen.
 
 ## Entwicklung
@@ -309,7 +310,7 @@ The API runs as UID 1000 and writes to `data/` and `backups/` (both part of the 
 
 ### Coming from version 1 (Flask)
 
-Version 2 is a rewrite and starts with an empty database: a `mariadb-data/` of the old version is not taken over (move it away before the first start), old backups cannot be restored, and the former API (`/api/quotes`, `/api/random`) is now `/api/v1/…` with other answers.
+Version 2 is a rewrite and starts with an empty database: a `mariadb-data/` of the old version is not taken over (move it away or remove it, not to `data/db/`), old backups cannot be restored, and the former API (`/api/quotes`, `/api/random`) is now `/api/v1/…` with other answers.
 
 ## Features
 
@@ -443,7 +444,8 @@ Stack: MariaDB 12.3 · Python 3.15, FastAPI, SQLAlchemy 2, Alembic · Node 26, S
 
 - **Backup and restore:** in the admin area under **Backup**. A backup holds quotes, authors and tags (not the settings and admins). A downloaded backup comes back by copying the file under its name (`zitate_backup_….tar.gz`) into `./backups`; it is then in the list, ready to restore. A backup fits the version of the app that made it.
 - **Large imports** go through the command line (see [CLI](#cli-commands)); the site shows new quotes within a second.
-- **MariaDB upgrade:** the `db` service sets `MARIADB_AUTO_UPGRADE=1`; `mariadb-data/` is upgraded on the first start with a newer major version. Take a verified dump first: a major upgrade cannot be rolled back.
+- **Database directory:** `data/db/`. A version 2 install that still has it as `mariadb-data/` moves it with the stack down: `docker compose down && mv mariadb-data data/db`.
+- **MariaDB upgrade:** the `db` service sets `MARIADB_AUTO_UPGRADE=1`; `data/db/` is upgraded on the first start with a newer major version. Take a verified dump first: a major upgrade cannot be rolled back.
 - **Full-text search** needs the server options in `docker-compose.yml` (`--innodb-ft-min-token-size=2 --innodb-ft-enable-stopword=OFF`); with a MariaDB of your own they must be set there before the tables are created.
 
 ## Development

@@ -1,8 +1,8 @@
 # Environment variables
 .env
 
-# Database
-mariadb-data/
+# Database (data/ itself holds the tracked data.tar.gz)
+/data/db/
 
 # Backups (the directory is kept: it must exist, owned by the api's uid 1000, before the first start)
 /backups/*
