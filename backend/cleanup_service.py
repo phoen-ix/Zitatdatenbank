@@ -567,9 +567,7 @@ def _is_sentence_like(text: str) -> bool:
     if text.endswith(".") and len(text) > 30:
         return True
     # Too many words for a name (more than 8)
-    if len(text.split()) > 8:
-        return True
-    return False
+    return len(text.split()) > 8
 
 
 def _is_garbage_author(author: str) -> bool:
@@ -629,16 +627,16 @@ def _is_garbage_author(author: str) -> bool:
     if author[0].islower() and not author.startswith(("nach ", "von ")):
         return True
     # Descriptive phrases that aren't person names
-    if re.match(
-        r"^(?:Dieser|Dieses|Rede |Volksmund|Lautsprecherdurchsage|Megaphondurchsage"
-        r"|Titel |Urteil |Während |Fragen zur "
-        r"|Anfang |Ende |Mitte |Sommer |Winter |Herbst |Frühjahr "
-        r"|Januar |Februar |März |April |Mai |Juni |Juli |August "
-        r"|September |Oktober |November |Dezember )",
-        author,
-    ):
-        return True
-    return False
+    return bool(
+        re.match(
+            r"^(?:Dieser|Dieses|Rede |Volksmund|Lautsprecherdurchsage|Megaphondurchsage"
+            r"|Titel |Urteil |Während |Fragen zur "
+            r"|Anfang |Ende |Mitte |Sommer |Winter |Herbst |Frühjahr "
+            r"|Januar |Februar |März |April |Mai |Juni |Juli |August "
+            r"|September |Oktober |November |Dezember )",
+            author,
+        )
+    )
 
 
 def _is_work_title(author: str) -> bool:
@@ -694,9 +692,7 @@ def _is_work_title(author: str) -> bool:
     ):
         return True
     # "X oder Y" pattern (work titles with alternatives)
-    if " oder " in author and not _looks_like_person_name(author.split(" oder ")[0].strip()):
-        return True
-    return False
+    return " oder " in author and not _looks_like_person_name(author.split(" oder ")[0].strip())
 
 
 def _extract_name_from_source_ref(author: str) -> str:
@@ -827,9 +823,10 @@ def _strip_truncated_name_ending(author: str) -> str:
 
     # Don't strip if prefix doesn't look like a person name
     # Allow single first names (Joe, Don, Georg) and "Firstname von" patterns
-    if not _looks_like_person_name(prefix):
-        if not re.match(r"^[A-ZÄÖÜ][a-zäöü]+(?:\s+(?:von|van|de|der|di|die))?$", prefix):
-            return author
+    if not _looks_like_person_name(prefix) and not re.match(
+        r"^[A-ZÄÖÜ][a-zäöü]+(?:\s+(?:von|van|de|der|di|die))?$", prefix
+    ):
+        return author
 
     # The prefix (without the fragment) is the cleaned name
     # For single first names, keep as-is (better than empty)
@@ -896,9 +893,8 @@ def _clean_author(author: str, text: str) -> tuple[str, str | None]:
         return (_try_extract_author(text), None)
 
     # Fix encoding issues (? replacing non-ASCII chars, _ in names)
-    if "?" in author or "_" in author:
-        if author in ENCODING_FIXES:
-            author = ENCODING_FIXES[author]
+    if ("?" in author or "_" in author) and author in ENCODING_FIXES:
+        author = ENCODING_FIXES[author]
 
     # Starts with '' (wiki bold prefix on name) - catch any remaining
     if author.startswith("'"):
@@ -1272,11 +1268,9 @@ def run_full_cleanup(session: Session) -> dict[str, int]:
             set_author(quote, new_author)
 
         # If author was an origin label, move to category
-        if new_cat is not None:
-            if not quote.category or quote.category == old_author:
-                if quote.category != new_cat:
-                    stats["author_to_category"] += 1
-                    quote.category = new_cat
+        if new_cat is not None and (not quote.category or quote.category == old_author) and quote.category != new_cat:
+            stats["author_to_category"] += 1
+            quote.category = new_cat
 
         # Category cleanup
         new_category = _clean_category(quote.category or "")

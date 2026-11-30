@@ -222,7 +222,9 @@ def _insert(session: Session, rows: Iterable[tuple[dict, str, list[str]]], batch
         tags.ensure(name for _, _, names in pending for name in names)
         quotes = [{**columns, "author_id": authors.id(author)} for columns, author, _ in pending]
         ids = session.scalars(insert(Quote).returning(Quote.id, sort_by_parameter_order=True), quotes).all()
-        links = {(quote_id, tags.id(name)) for quote_id, (_, _, names) in zip(ids, pending) for name in names}
+        links = {
+            (quote_id, tags.id(name)) for quote_id, (_, _, names) in zip(ids, pending, strict=True) for name in names
+        }
         if links:
             session.execute(insert(quote_tags), [{"quote_id": q, "tag_id": t} for q, t in sorted(links) if t])
         session.commit()
@@ -303,7 +305,7 @@ def import_quotes_from_csv(
 
 def import_quotes_from_sql(session: Session, sql_path: str, *, language: str = "de", source: str | None = None) -> int:
     """Parse the SQL file and import quotes into the database. Returns count of imported quotes."""
-    with open(sql_path, "r", encoding="utf-8") as f:
+    with open(sql_path, encoding="utf-8") as f:
         parsed = parse_sql_inserts(f.read())
     logger.info("Parsed %d rows from SQL file", len(parsed))
 

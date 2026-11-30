@@ -148,7 +148,7 @@ def test_the_walk_sees_the_app(app):
     names = {name for _, _, name in routes}
     assert len(routes) >= 39, routes
     assert len([route for route in routes if route[2] not in PUBLIC]) >= 23
-    assert PUBLIC <= names, PUBLIC - names
+    assert names >= PUBLIC, PUBLIC - names
     assert len(names) == len({(path, name) for path, _, name in routes})  # a name is one path: _call() relies on it
     for path, _, name in routes:  # the guard is the admin router's: what is not public lives under it
         admins = path.startswith("/api/v1/admin/") or path in ("/api/v1/auth/logout", "/api/v1/auth/me")
