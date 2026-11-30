@@ -14,7 +14,7 @@ import settings
 # One process, sync endpoints on Starlette's 40-thread pool: a connection for each thread.
 # READ COMMITTED: every statement sees what other requests have committed, also late in a long cleanup.
 engine = create_engine(
-    settings.DATABASE_URL,
+    settings.DB_URL,
     isolation_level='READ COMMITTED',
     pool_pre_ping=True,
     pool_recycle=3600,

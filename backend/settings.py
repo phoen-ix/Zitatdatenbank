@@ -10,7 +10,7 @@ def _env(name: str, default: str = '') -> str:
     return os.environ.get(name, default)
 
 
-DATABASE_URL = _env('DATABASE_URL') or (
+DB_URL = _env('DB_URL') or (
     f'mysql+pymysql://{quote_plus(_env("DB_USER", "zitate"))}:{quote_plus(_env("DB_PASSWORD"))}'
     f'@{_env("DB_HOST", "localhost")}:{_env("DB_PORT", "3306")}/{_env("DB_NAME", "zitatdatenbank")}?charset=utf8mb4'
 )

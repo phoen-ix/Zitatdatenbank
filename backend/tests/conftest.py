@@ -3,8 +3,8 @@ A test that asks for `session` or `client` gets the migrated schema and leaves e
 
 import os
 
-# Before the app's modules are imported. TEST_DATABASE_URL, never DATABASE_URL: every table is emptied.
-os.environ['DATABASE_URL'] = os.environ.get(
+# Before the app's modules are imported. TEST_DATABASE_URL, never DB_URL: every table is emptied.
+os.environ['DB_URL'] = os.environ.get(
     'TEST_DATABASE_URL', 'mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4'
 )
 os.environ['SECRET_KEY'] = 'test-key-not-for-production'

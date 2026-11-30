@@ -32,7 +32,7 @@ TEST_DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:3306/zi
 --entrypoint python <test image> -m pytest -p no:cacheprovider`.
 Local look at the real data: container `zitatdatenbank_dev-db` (127.0.0.1:25611, volume
 `zitatdatenbank_dev_db`, throwaway) may hold the full dataset; run `uvicorn app:create_app --factory --port 25612`
-in `backend/` (DATABASE_URL, SECRET_KEY) and `node build` in `web/` (API_URL, ORIGIN, PORT=25613,
+in `backend/` (DB_URL, SECRET_KEY) and `node build` in `web/` (API_URL, ORIGIN, PORT=25613,
 SESSION_COOKIE_SECURE=false).
 
 ## Layout

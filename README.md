@@ -209,7 +209,7 @@ gehashten `requirements*.lock` installiert.
 Lokal starten, gegen die Test-Datenbank:
 
 ```bash
-export DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4' SECRET_KEY=dev
+export DB_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4' SECRET_KEY=dev
 (cd backend && ../.venv/bin/python -m cli create-admin --username admin --password admin \
   && ../.venv/bin/python -m cli import-csv ../e2e/docs/fixtures/quotes-en.csv --language en --source Kaggle \
   && ../.venv/bin/uvicorn app:create_app --factory --port 8000) &
@@ -472,7 +472,7 @@ hashed `requirements*.lock`.
 Run it locally, against the test database:
 
 ```bash
-export DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4' SECRET_KEY=dev
+export DB_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:25610/zitatdatenbank?charset=utf8mb4' SECRET_KEY=dev
 (cd backend && ../.venv/bin/python -m cli create-admin --username admin --password admin \
   && ../.venv/bin/python -m cli import-csv ../e2e/docs/fixtures/quotes-en.csv --language en --source Kaggle \
   && ../.venv/bin/uvicorn app:create_app --factory --port 8000) &
