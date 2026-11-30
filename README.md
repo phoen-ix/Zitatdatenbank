@@ -31,6 +31,8 @@ cp .env.example .env
 docker compose up -d
 ```
 
+Die API läuft als UID 1000 und schreibt in `data/` und `backups/` (beide im Repository). Gehört der Klon einem anderen Benutzer: `sudo chown 1000:1000 data backups`.
+
 - **Aufruf:** `http://localhost:5000` (Port über `WEB_PORT`), die Verwaltung unter `/admin`.
 - **Drei Container:** `db` (MariaDB) ← `api` ← `web`. Nur `web` veröffentlicht einen Port; die API ist von außen nur über `web` erreichbar (`/api/v1/…`).
 - **Erster Start (etwa 5 bis 10 Minuten):** Die API entpackt `data/data.tar.gz`, importiert ~24.600 deutsche Zitate aus `zitate.sql` und ~493.000 englische aus `quotes.csv`, bereinigt sie und legt den Admin aus den Umgebungsvariablen an. Den Fortschritt (Schritte [1/5]–[5/5]) zeigt `docker compose logs -f api`; `web` startet, sobald die API bereit ist.
@@ -45,7 +47,7 @@ docker compose up -d
 ### Admin-Zugang
 
 - **Zugangsdaten:** `ADMIN_USERNAME` (Standard `admin`) und `ADMIN_PASSWORD`; ohne `SECRET_KEY`, `ADMIN_PASSWORD`, `DB_PASSWORD` oder `DB_ROOT_PASSWORD` in `.env` bricht `docker compose` mit einer Meldung ab.
-- **Nur beim ersten Anlegen:** Ein späteres Ändern von `ADMIN_PASSWORD` ändert das Passwort nicht. Dafür `docker compose exec -u appuser api python -m cli create-admin --username <name> --password <neu>` (beendet alle Sitzungen dieses Admins).
+- **Nur beim ersten Anlegen:** Ein späteres Ändern von `ADMIN_PASSWORD` ändert das Passwort nicht. Dafür `docker compose exec api python -m cli create-admin --username <name> --password <neu>` (beendet alle Sitzungen dieses Admins).
 
 ### Von Version 1 (Flask)
 
@@ -221,7 +223,7 @@ scripts/e2e.sh --grep backup        # Playwright-Argumente werden durchgereicht
 
 ## CLI-Befehle
 
-Im Stack mit `docker compose exec -u appuser api python -m cli …`:
+Im Stack mit `docker compose exec api python -m cli …`:
 
 - `import-csv <pfad> --language de|en [--source …] [--default-tags "a,b"]`: Zitate aus einer CSV importieren (Spalten `quote, author, category`; der Ordner `./data` ist im Container `/data`)
 - `import-quotes <pfad>`: Zitate aus dem SQL-Dump der deutschen Quelle importieren
@@ -286,6 +288,8 @@ cp .env.example .env
 docker compose up -d
 ```
 
+The API runs as UID 1000 and writes to `data/` and `backups/` (both part of the repository). If the clone belongs to another user: `sudo chown 1000:1000 data backups`.
+
 - **Open:** `http://localhost:5000` (port via `WEB_PORT`), the admin area at `/admin`.
 - **Three containers:** `db` (MariaDB) ← `api` ← `web`. Only `web` publishes a port; the API is reachable from outside only through `web` (`/api/v1/…`).
 - **First start (about 5 to 10 minutes):** the API extracts `data/data.tar.gz`, imports ~24,600 German quotes from `zitate.sql` and ~493,000 English ones from `quotes.csv`, cleans them and creates the admin from the environment. `docker compose logs -f api` shows the progress (steps [1/5]–[5/5]); `web` starts once the API is ready.
@@ -300,7 +304,7 @@ docker compose up -d
 ### Admin access
 
 - **Credentials:** `ADMIN_USERNAME` (default `admin`) and `ADMIN_PASSWORD`; without `SECRET_KEY`, `ADMIN_PASSWORD`, `DB_PASSWORD` or `DB_ROOT_PASSWORD` in `.env`, `docker compose` stops with a message.
-- **Only on first creation:** changing `ADMIN_PASSWORD` later does not change the password. Use `docker compose exec -u appuser api python -m cli create-admin --username <name> --password <new>` (ends every session of that admin).
+- **Only on first creation:** changing `ADMIN_PASSWORD` later does not change the password. Use `docker compose exec api python -m cli create-admin --username <name> --password <new>` (ends every session of that admin).
 
 ### Coming from version 1 (Flask)
 
@@ -476,7 +480,7 @@ scripts/e2e.sh --grep backup        # Playwright arguments are passed through
 
 ## CLI commands
 
-In the stack with `docker compose exec -u appuser api python -m cli …`:
+In the stack with `docker compose exec api python -m cli …`:
 
 - `import-csv <path> --language de|en [--source …] [--default-tags "a,b"]`: import quotes from a CSV (columns `quote, author, category`; the folder `./data` is `/data` in the container)
 - `import-quotes <path>`: import quotes from the German source's SQL dump

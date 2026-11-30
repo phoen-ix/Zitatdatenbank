@@ -4,8 +4,9 @@
 # Database
 mariadb-data/
 
-# Backups
-backups/
+# Backups (the directory is kept: it must exist, owned by the api's uid 1000, before the first start)
+/backups/*
+!/backups/.gitkeep
 
 # Python
 __pycache__/

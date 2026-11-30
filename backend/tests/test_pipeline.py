@@ -188,8 +188,8 @@ ENTRYPOINT = BACKEND / 'entrypoint.sh'
 
 
 def _run_entrypoint(data_dir):
-    """entrypoint.sh with /data pointed at data_dir and without gosu (the image's user switch)."""
-    script = re.sub(r'(?<!\w)/data\b', str(data_dir), ENTRYPOINT.read_text()).replace('exec gosu appuser', 'exec')
+    """entrypoint.sh with /data pointed at data_dir."""
+    script = re.sub(r'(?<!\w)/data\b', str(data_dir), ENTRYPOINT.read_text())
     return subprocess.run(['sh', '-c', script, 'entrypoint.sh', 'true'], capture_output=True, text=True, timeout=60)
 
 

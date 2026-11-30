@@ -39,10 +39,10 @@ export async function seedQuotes(): Promise<void> {
   if ((await apiQuotes({ limit: '1' })).length) return
   for (const [csv, language, source] of IMPORTS) {
     const command = ['python', '-m', 'cli', 'import-csv', csv, '--language', language, '--source', source]
-    execFileSync('docker', ['exec', '-u', 'appuser', API_CONTAINER, ...command], { stdio: 'inherit' })
+    execFileSync('docker', ['exec', API_CONTAINER, ...command], { stdio: 'inherit' })
   }
   // What a first start does after its import: the source's `"text" - author, work` becomes text and author.
-  execFileSync('docker', ['exec', '-u', 'appuser', API_CONTAINER, 'python', '-m', 'cli', 'cleanup-quotes'], { stdio: 'inherit' })
+  execFileSync('docker', ['exec', API_CONTAINER, 'python', '-m', 'cli', 'cleanup-quotes'], { stdio: 'inherit' })
 }
 
 /** The backup page shows the file's name and mtime and the log's timestamp,

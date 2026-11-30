@@ -176,9 +176,9 @@ export async function saveTheme(page: Page): Promise<void> {
   await expect(toast(page)).toContainText('Einstellungen gespeichert.')
 }
 
-/** A command in the api container, as the operator runs one (`user`: root for what only root may; `input`: its stdin); what it printed. */
-export function inApi(command: string[], user = 'appuser', input?: Buffer): string {
-  return execFileSync('docker', ['exec', '-i', '-u', user, API_CONTAINER, ...command], { input }).toString()
+/** A command in the api container, as the operator runs one (`input`: its stdin); what it printed. */
+export function inApi(command: string[], input?: Buffer): string {
+  return execFileSync('docker', ['exec', '-i', API_CONTAINER, ...command], { input }).toString()
 }
 
 export const css = (page: Page, selector: string, prop: string) =>

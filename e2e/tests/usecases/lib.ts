@@ -102,10 +102,10 @@ export function keptRows(file: string, word: string): { name: string; mimeType: 
 export const operator = {
   /** Imports CSV lines on the server's command line (`python -m cli import-csv`), as English quotes. */
   importCsv: (csv: string): void => {
-    inApi(['sh', '-c', 'cat > /tmp/operator.csv && python -m cli import-csv /tmp/operator.csv --language en --source Operator'], 'appuser', Buffer.from(csv))
+    inApi(['sh', '-c', 'cat > /tmp/operator.csv && python -m cli import-csv /tmp/operator.csv --language en --source Operator'], Buffer.from(csv))
   },
   /** Copies a file into the server's ./backups (the stack's /backups) under `name`. */
   putBackup: (file: string, name: string): void => {
-    inApi(['sh', '-c', 'cat > "/backups/$0"', name], 'appuser', readFileSync(file))
+    inApi(['sh', '-c', 'cat > "/backups/$0"', name], readFileSync(file))
   },
 }

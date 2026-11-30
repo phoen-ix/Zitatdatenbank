@@ -235,7 +235,7 @@ test.describe('backup', () => {
 
   test('a backup or restore that fails says why', async ({ page, problems }) => {
     const bogus = 'zitate_backup_2001_01_01_00-00-00.tar.gz'
-    inApi(['chmod', '555', '/backups'], 'root')
+    inApi(['chmod', '555', '/backups'])
     try {
       await page.goto('/admin/backup')
       await page.getByRole('button', { name: 'Backup erstellen' }).click()
@@ -245,7 +245,7 @@ test.describe('backup', () => {
       await page.reload()
       await expect(log(page).locator('tr', { hasText: 'Permission denied' }).first()).toContainText('ERROR')
     } finally {
-      inApi(['chmod', '755', '/backups'], 'root')
+      inApi(['chmod', '755', '/backups'])
     }
     inApi(['sh', '-c', `echo not-a-tarball > /backups/${bogus}`])
     await page.goto('/admin/backup')

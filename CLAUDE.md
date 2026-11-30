@@ -21,7 +21,7 @@ scripts/test-db.sh up                              # in-memory MariaDB, 127.0.0.
 (cd e2e && npm run typecheck && npm run lint)
 scripts/e2e.sh [playwright args]                   # throwaway stack zitatdatenbank_e2e (web 25600, api 25601) + suite
 (cd backend && ../.venv/bin/alembic revision --autogenerate -m "…")   # after a model change, against the test db
-docker compose exec -u appuser api python -m cli import-csv|import-quotes|cleanup-quotes|create-admin …
+docker compose exec api python -m cli import-csv|import-quotes|cleanup-quotes|create-admin …
 ```
 Backup round trips need `mariadb-dump`: skipped locally, never with `CI=1`; run them in the api image:
 `docker run --rm --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app -e CI=1 -e

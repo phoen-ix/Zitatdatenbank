@@ -2,10 +2,8 @@ FROM python:3.15.2-slim-trixie
 
 WORKDIR /app
 
-# mariadb-client: backups (mariadb-dump) and restores (mariadb). gosu: the entrypoint drops root.
-RUN apt-get update && apt-get install -y --no-install-recommends mariadb-client gosu && rm -rf /var/lib/apt/lists/*
-
-RUN groupadd -r -g 1000 appuser && useradd -r -u 1000 -g appuser -d /app -s /sbin/nologin appuser
+# mariadb-client: backups (mariadb-dump) and restores (mariadb).
+RUN apt-get update && apt-get install -y --no-install-recommends mariadb-client && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
@@ -14,7 +12,9 @@ COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && mkdir -p /backups /data
 
 COPY . .
-RUN chown -R appuser:appuser /app /backups /data
+# /backups and /data are bind mounts: on the host they must belong to uid 1000 too.
+RUN chown -R 1000:1000 /app /backups /data
+USER 1000:1000
 
 EXPOSE 8000
 ENV PYTHONUNBUFFERED=1
