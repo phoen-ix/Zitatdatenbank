@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { t } from '#lib/t.svelte.js'
+  import { t } from '#lib/t.svelte.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { form }: PageProps = $props()
+  let { form }: PageProps = $props();
 </script>
 
 <div class="login card">

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import QuoteForm from '#lib/components/QuoteForm.svelte'
-  import { t } from '#lib/t.svelte.js'
+  import QuoteForm from '#lib/components/QuoteForm.svelte';
+  import { t } from '#lib/t.svelte.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data, form }: PageProps = $props()
+  let { data, form }: PageProps = $props();
 </script>
 
 <h1>{t('edit_quote')} #{data.id}</h1>

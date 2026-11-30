@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test';
 
 /* The docs tour (./docs): the README screenshots of a seeded demo database,
  * and a render check of every page it visits.
@@ -30,4 +30,4 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'off',
   },
-})
+});

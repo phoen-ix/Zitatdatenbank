@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { enhance } from '$app/forms'
+  import { enhance } from '$app/forms';
 
-  import { action } from '#lib/action.js'
-  import { live, sending } from '#lib/live.svelte.js'
-  import { n, t } from '#lib/t.svelte.js'
-  import { tagUrl } from '#lib/urls.js'
+  import { action } from '#lib/action.js';
+  import { live, sending } from '#lib/live.svelte.js';
+  import { n, t } from '#lib/t.svelte.js';
+  import { tagUrl } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data, form }: PageProps = $props()
+  let { data, form }: PageProps = $props();
 </script>
 
 <h1>{t('edit_tag')}: {data.tag.name}</h1>
@@ -31,5 +31,7 @@
     <input id="into" name="into" value={form?.into ?? ''} maxlength="200" autocomplete="off" required />
     <p class="help">{t('merge_help')}</p>
   </div>
-  <button class="btn btn-danger" type="submit" data-confirm={t('confirm_merge')} disabled={!live.on}>{t('merge')}</button>
+  <button class="btn btn-danger" type="submit" data-confirm={t('confirm_merge')} disabled={!live.on}>
+    {t('merge')}
+  </button>
 </form>

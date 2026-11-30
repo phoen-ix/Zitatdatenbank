@@ -1,11 +1,11 @@
-import { seedQuotes } from '../docs/seed'
-import { ADMIN_STATE, expect, login, test } from './support'
+import { seedQuotes } from '../docs/seed';
+import { ADMIN_STATE, expect, login, test } from './support';
 
 /* Once per run: the demo quotes (the docs tour's, see docs/seed.ts) and the
  * admin's session, which the other projects reuse (failed sign-ins are rate-limited). */
 test('seed the demo quotes and sign the admin in', async ({ page }) => {
-  await seedQuotes()
-  await login(page)
-  await expect(page).toHaveURL(/\/admin$/)
-  await page.context().storageState({ path: ADMIN_STATE })
-})
+  await seedQuotes();
+  await login(page);
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.context().storageState({ path: ADMIN_STATE });
+});

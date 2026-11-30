@@ -1,9 +1,9 @@
 <script lang="ts">
-  import Icon from '#lib/components/Icon.svelte'
-  import { t } from '#lib/t.svelte.js'
+  import Icon from '#lib/components/Icon.svelte';
+  import { t } from '#lib/t.svelte.js';
 
   /** Search within one author's or one tag's quotes: the search page, narrowed. */
-  let { name, id }: { name: 'author' | 'tag'; id: number } = $props()
+  let { name, id }: { name: 'author' | 'tag'; id: number } = $props();
 </script>
 
 <form class="scoped" action="/search" role="search">

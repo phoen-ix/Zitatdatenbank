@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { t } from '#lib/t.svelte.js'
+  import { t } from '#lib/t.svelte.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
+  let { data }: PageProps = $props();
 </script>
 
 <!-- A plain form post: the site's name is in every page's frame, which a full page load redraws. -->

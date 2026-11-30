@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { enhance } from '$app/forms'
+  import { enhance } from '$app/forms';
 
-  import { sending } from '#lib/live.svelte.js'
-  import { lang, t } from '#lib/t.svelte.js'
+  import { sending } from '#lib/live.svelte.js';
+  import { lang, t } from '#lib/t.svelte.js';
 </script>
 
 <h1>{t('admin_import')}</h1>

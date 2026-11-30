@@ -280,7 +280,14 @@
   content: '';
   inset: 3.5rem 0 auto 0;
   height: 9rem;
-  background: linear-gradient(90deg, transparent, var(--glow-soft) 25%, color-mix(in srgb, #818cf8 16%, transparent) 50%, var(--glow-soft) 75%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--glow-soft) 25%,
+    color-mix(in srgb, #818cf8 16%, transparent) 50%,
+    var(--glow-soft) 75%,
+    transparent
+  );
   background-size: 200% 100%;
   opacity: 0.8;
 }

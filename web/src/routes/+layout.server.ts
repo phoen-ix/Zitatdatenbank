@@ -1,10 +1,10 @@
-import { takeFlash } from '#lib/server/flash.js'
-import { resolveTheme } from '#lib/themes.js'
+import { takeFlash } from '#lib/server/flash.js';
+import { resolveTheme } from '#lib/themes.js';
 
-import type { LayoutServerLoad } from './$types'
+import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = ({ locals, cookies, url }) => {
-  const theme = resolveTheme(locals.site.theme)
+  const theme = resolveTheme(locals.site.theme);
   return {
     lang: locals.lang,
     admin: locals.admin,
@@ -21,5 +21,5 @@ export const load: LayoutServerLoad = ({ locals, cookies, url }) => {
     },
     motion: cookies.get('motion') !== 'off',
     origin: url.origin,
-  }
-}
+  };
+};

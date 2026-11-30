@@ -1,22 +1,24 @@
 <script lang="ts">
-  import { page } from '$app/state'
+  import { page } from '$app/state';
 
-  import Pagination from '#lib/components/Pagination.svelte'
-  import QuoteList from '#lib/components/QuoteList.svelte'
-  import { n, t } from '#lib/t.svelte.js'
-  import { authorUrl, tagUrl, withQuery } from '#lib/urls.js'
+  import Pagination from '#lib/components/Pagination.svelte';
+  import QuoteList from '#lib/components/QuoteList.svelte';
+  import { n, t } from '#lib/t.svelte.js';
+  import { authorUrl, tagUrl, withQuery } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
+  let { data }: PageProps = $props();
 
   /** This search with some parameters changed (and the page number forgotten unless given). */
   const href = (change: Record<string, string | number | null>): string =>
-    withQuery('/search', { ...Object.fromEntries(page.url.searchParams), page: null, ...change })
-  const send = (event: Event) => (event.currentTarget as HTMLSelectElement).form?.requestSubmit()
+    withQuery('/search', { ...Object.fromEntries(page.url.searchParams), page: null, ...change });
+  const send = (event: Event) => (event.currentTarget as HTMLSelectElement).form?.requestSubmit();
 </script>
 
-<h1>{#if data.q}{t('search_results_for')} "{data.q}"{:else}{t('nav_search')}{/if}</h1>
+<h1>
+  {#if data.q}{t('search_results_for')} "{data.q}"{:else}{t('nav_search')}{/if}
+</h1>
 
 {#if data.q}
   <form class="toolbar" method="get" action="/search">
@@ -55,14 +57,20 @@
         <h2 class="eyebrow">{group.title}</h2>
         <ul class="tags">
           {#each group.items as item (item.id)}
-            <li><a class="tag" href={group.url(item)}>{item.name}<span class="count">{n(item.quote_count)}</span></a></li>
+            <li>
+              <a class="tag" href={group.url(item)}>{item.name}<span class="count">{n(item.quote_count)}</span></a>
+            </li>
           {/each}
         </ul>
       </section>
     {/if}
   {/each}
   <QuoteList quotes={data.result.items} empty="no_results" />
-  <Pagination page={data.result.page} pages={data.result.pages} href={(number: number) => href({ page: number > 1 ? number : null })} />
+  <Pagination
+    page={data.result.page}
+    pages={data.result.pages}
+    href={(number: number) => href({ page: number > 1 ? number : null })}
+  />
 {/if}
 
 <style>

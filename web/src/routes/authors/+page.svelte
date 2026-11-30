@@ -1,13 +1,13 @@
 <script lang="ts">
-  import Pagination from '#lib/components/Pagination.svelte'
-  import { n, t } from '#lib/t.svelte.js'
-  import { authorUrl } from '#lib/urls.js'
+  import Pagination from '#lib/components/Pagination.svelte';
+  import { n, t } from '#lib/t.svelte.js';
+  import { authorUrl } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
-  const href = (page: number) => `/authors?${data.letter ? `letter=${data.letter}&` : ''}page=${page}`
+  let { data }: PageProps = $props();
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const href = (page: number) => `/authors?${data.letter ? `letter=${data.letter}&` : ''}page=${page}`;
 </script>
 
 <h1>{t('all_authors')} <span class="muted">({n(data.authors.total)})</span></h1>

@@ -1,15 +1,11 @@
 <script lang="ts">
-  import { n, t } from '#lib/t.svelte.js'
+  import { n, t } from '#lib/t.svelte.js';
 
   /** Language and order of a list of quotes: a GET form that sends itself when a choice changes
    * (and has a button for a browser without scripts). */
-  let {
-    language,
-    sort,
-    total,
-  }: { language: string; sort: string; total: number | null } = $props()
+  let { language, sort, total }: { language: string; sort: string; total: number | null } = $props();
 
-  const send = (event: Event) => (event.currentTarget as HTMLSelectElement).form?.requestSubmit()
+  const send = (event: Event) => (event.currentTarget as HTMLSelectElement).form?.requestSubmit();
 </script>
 
 <form class="toolbar" method="get">

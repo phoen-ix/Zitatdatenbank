@@ -1,19 +1,28 @@
 <script lang="ts">
-  import { n, t } from '#lib/t.svelte.js'
-  import { excerpt } from '#lib/urls.js'
+  import { n, t } from '#lib/t.svelte.js';
+  import { excerpt } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
-  const totals = $derived(data.site.totals)
+  let { data }: PageProps = $props();
+  const totals = $derived(data.site.totals);
 </script>
 
 <h1>{t('admin_dashboard')}</h1>
 
 <dl class="stats">
-  <div class="stat"><dt>{t('total_quotes')}</dt><dd>{n(totals.quotes)}</dd></div>
-  <div class="stat"><dt>{t('total_authors')}</dt><dd>{n(totals.authors)}</dd></div>
-  <div class="stat"><dt>{t('total_tags')}</dt><dd>{n(totals.tags)}</dd></div>
+  <div class="stat">
+    <dt>{t('total_quotes')}</dt>
+    <dd>{n(totals.quotes)}</dd>
+  </div>
+  <div class="stat">
+    <dt>{t('total_authors')}</dt>
+    <dd>{n(totals.authors)}</dd>
+  </div>
+  <div class="stat">
+    <dt>{t('total_tags')}</dt>
+    <dd>{n(totals.tags)}</dd>
+  </div>
 </dl>
 
 <section aria-labelledby="quick">

@@ -9,13 +9,13 @@
     external: 'M14 4h6v6M20 4l-9 9M18 13v7H4V6h7',
     pause: 'M8 5v14M16 5v14',
     play: 'M7 5l12 7-12 7z',
-  } as const
+  } as const;
 
-  export type IconName = keyof typeof PATHS
+  export type IconName = keyof typeof PATHS;
 </script>
 
 <script lang="ts">
-  let { name, filled = false }: { name: IconName; filled?: boolean } = $props()
+  let { name, filled = false }: { name: IconName; filled?: boolean } = $props();
 </script>
 
 <svg class="icon" class:filled viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>

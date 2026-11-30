@@ -1,12 +1,12 @@
 <script lang="ts">
-  import QuoteCard from '#lib/components/QuoteCard.svelte'
-  import { t } from '#lib/t.svelte.js'
-  import { authorUrl, excerpt, quoteUrl } from '#lib/urls.js'
+  import QuoteCard from '#lib/components/QuoteCard.svelte';
+  import { t } from '#lib/t.svelte.js';
+  import { authorUrl, excerpt, quoteUrl } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
-  const quote = $derived(data.quote)
+  let { data }: PageProps = $props();
+  const quote = $derived(data.quote);
 </script>
 
 <p><a href="/browse">← {t('back_to_browse')}</a></p>

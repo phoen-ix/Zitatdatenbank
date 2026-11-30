@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Icon from '#lib/components/Icon.svelte'
-  import { t } from '#lib/t.svelte.js'
+  import Icon from '#lib/components/Icon.svelte';
+  import { t } from '#lib/t.svelte.js';
 </script>
 
 {#snippet external(href: string, text: string)}

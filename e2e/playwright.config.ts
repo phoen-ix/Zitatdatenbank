@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test';
 
 /* The e2e suite (./tests, inventory in COVERAGE.md). Run it through
  * scripts/e2e.sh, which starts the stack; by hand against a running one:
@@ -37,4 +37,4 @@ export default defineConfig({
     { name: 'global', testMatch: /global\.spec\.ts/, dependencies: ['main'], workers: 1 },
     { name: 'limits', testMatch: /limits\.spec\.ts/, dependencies: ['global'], workers: 1 },
   ],
-})
+});

@@ -1,17 +1,17 @@
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
-import adapter from '@sveltejs/adapter-node'
-import { sveltekit } from '@sveltejs/kit/vite'
-import { defineConfig } from 'vitest/config'
+import adapter from '@sveltejs/adapter-node';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig } from 'vitest/config';
 
 /* SvelteKit hides its route announcer with an inline style attribute, the one inline style on the
  * site. `style-src 'self'` would refuse it (and every page would log a CSP error), so exactly that
  * attribute is allowed by its hash, read from the installed SvelteKit: an update cannot leave it stale. */
-const root = readFileSync('node_modules/@sveltejs/kit/src/runtime/components/root.svelte', 'utf8')
-const announcer = /id="svelte-announcer"[^>]*?style="([^"]+)"/s.exec(root)
-if (!announcer) throw new Error('vite.config.ts: the route announcer of this SvelteKit has no inline style any more')
-const announcerStyle = `sha256-${createHash('sha256').update(announcer[1]!).digest('base64')}` as const
+const root = readFileSync('node_modules/@sveltejs/kit/src/runtime/components/root.svelte', 'utf8');
+const announcer = /id="svelte-announcer"[^>]*?style="([^"]+)"/s.exec(root);
+if (!announcer) throw new Error('vite.config.ts: the route announcer of this SvelteKit has no inline style any more');
+const announcerStyle = `sha256-${createHash('sha256').update(announcer[1]!).digest('base64')}` as const;
 
 export default defineConfig({
   plugins: [
@@ -45,4 +45,4 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
   },
-})
+});

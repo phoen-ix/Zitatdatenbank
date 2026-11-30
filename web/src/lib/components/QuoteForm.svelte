@@ -1,20 +1,20 @@
 <script lang="ts">
-  import { enhance } from '$app/forms'
+  import { enhance } from '$app/forms';
 
-  import { sending } from '#lib/live.svelte.js'
-  import { t } from '#lib/t.svelte.js'
+  import { sending } from '#lib/live.svelte.js';
+  import { t } from '#lib/t.svelte.js';
 
   interface Values {
-    text: string
-    author: string
-    citation: string
-    language: string
-    tags: string
+    text: string;
+    author: string;
+    citation: string;
+    language: string;
+    tags: string;
   }
 
   /** The form a quote is added and edited with. `values` is what it starts with: the stored quote, or
    * what was typed when the last save was refused. */
-  let { values, back }: { values: Values; back: string } = $props()
+  let { values, back }: { values: Values; back: string } = $props();
 </script>
 
 <form method="post" use:enhance={sending} class="card">

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import QuoteCard from '#lib/components/QuoteCard.svelte'
-  import { n, t } from '#lib/t.svelte.js'
-  import { tagUrl } from '#lib/urls.js'
+  import QuoteCard from '#lib/components/QuoteCard.svelte';
+  import { n, t } from '#lib/t.svelte.js';
+  import { tagUrl } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
-  const totals = $derived(data.site.totals)
+  let { data }: PageProps = $props();
+  const totals = $derived(data.site.totals);
 </script>
 
 <h1 class="visually-hidden">{data.site.name}</h1>
@@ -32,9 +32,18 @@
 
 <section aria-label={t('site_title')}>
   <dl class="stats">
-    <div class="stat"><dt>{t('total_quotes')}</dt><dd>{n(totals.quotes)}</dd></div>
-    <div class="stat"><dt>{t('total_authors')}</dt><dd>{n(totals.authors)}</dd></div>
-    <div class="stat"><dt>{t('total_tags')}</dt><dd>{n(totals.tags)}</dd></div>
+    <div class="stat">
+      <dt>{t('total_quotes')}</dt>
+      <dd>{n(totals.quotes)}</dd>
+    </div>
+    <div class="stat">
+      <dt>{t('total_authors')}</dt>
+      <dd>{n(totals.authors)}</dd>
+    </div>
+    <div class="stat">
+      <dt>{t('total_tags')}</dt>
+      <dd>{n(totals.tags)}</dd>
+    </div>
   </dl>
   <div class="quick-links">
     <a class="btn btn-outline" href="/browse">{t('browse_quotes')}</a>

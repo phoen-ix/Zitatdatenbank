@@ -1,22 +1,22 @@
 <script lang="ts">
-  import { enhance } from '$app/forms'
+  import { enhance } from '$app/forms';
 
-  import Pager from '#lib/components/Pager.svelte'
-  import Pagination from '#lib/components/Pagination.svelte'
-  import { action } from '#lib/action.js'
-  import { live, sending } from '#lib/live.svelte.js'
-  import { n, t } from '#lib/t.svelte.js'
-  import { excerpt, withQuery } from '#lib/urls.js'
+  import Pager from '#lib/components/Pager.svelte';
+  import Pagination from '#lib/components/Pagination.svelte';
+  import { action } from '#lib/action.js';
+  import { live, sending } from '#lib/live.svelte.js';
+  import { n, t } from '#lib/t.svelte.js';
+  import { excerpt, withQuery } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
+  let { data }: PageProps = $props();
 
-  let bulk = $state('add_tag')
-  let table: HTMLTableElement | undefined = $state()
+  let bulk = $state('add_tag');
+  let table: HTMLTableElement | undefined = $state();
   function tickAll(event: Event): void {
-    const on = (event.currentTarget as HTMLInputElement).checked
-    for (const box of table?.querySelectorAll<HTMLInputElement>('tbody input[name=ids]') ?? []) box.checked = on
+    const on = (event.currentTarget as HTMLInputElement).checked;
+    for (const box of table?.querySelectorAll<HTMLInputElement>('tbody input[name=ids]') ?? []) box.checked = on;
   }
 </script>
 
@@ -26,7 +26,13 @@
 </div>
 
 <form class="toolbar" method="get" action="/admin/quotes" role="search">
-  <input type="search" name="q" value={data.q} placeholder={t('search_placeholder')} aria-label={t('search_placeholder')} />
+  <input
+    type="search"
+    name="q"
+    value={data.q}
+    placeholder={t('search_placeholder')}
+    aria-label={t('search_placeholder')}
+  />
   <button class="btn btn-outline" type="submit">{t('search_button')}</button>
   {#if data.list && data.list.total !== null}<span class="count">{n(data.list.total)} {t('quotes_count')}</span>{/if}
   {#if data.found}
@@ -43,7 +49,11 @@
         <h2 class="eyebrow">{group.title}</h2>
         <ul class="tags">
           {#each group.items as item (item.id)}
-            <li><a class="tag" href={withQuery('/admin/quotes', { [group.by]: item.id })}>{item.name}<span class="count">{n(item.quote_count)}</span></a></li>
+            <li>
+              <a class="tag" href={withQuery('/admin/quotes', { [group.by]: item.id })}>
+                {item.name}<span class="count">{n(item.quote_count)}</span>
+              </a>
+            </li>
           {/each}
         </ul>
       </section>
@@ -57,7 +67,10 @@
     <table bind:this={table}>
       <thead>
         <tr>
-          <th><input type="checkbox" aria-label={t('select_all')} onchange={tickAll} disabled={!live.on} /> {t('id')}</th>
+          <th>
+            <input type="checkbox" aria-label={t('select_all')} onchange={tickAll} disabled={!live.on} />
+            {t('id')}
+          </th>
           <th>{t('quote')}</th>
           <th>{t('author')}</th>
           <th>{t('tags')}</th>
@@ -68,7 +81,14 @@
         {#each data.quotes as quote (quote.id)}
           <tr>
             <td class="number">
-              <label><input type="checkbox" name="ids" value={quote.id} aria-label={t('select_quote', { id: quote.id })} />{quote.id}</label>
+              <label>
+                <input
+                  type="checkbox"
+                  name="ids"
+                  value={quote.id}
+                  aria-label={t('select_quote', { id: quote.id })}
+                />{quote.id}
+              </label>
             </td>
             <td lang={quote.language}>{excerpt(quote.text, 140)}</td>
             <td>{quote.author?.name ?? ''}</td>
@@ -78,7 +98,9 @@
               </div>
             </td>
             <td class="row-actions">
-              <a class="btn btn-outline" href={withQuery(`/admin/quotes/${quote.id}/edit`, { next: data.here })}>{t('edit')}</a>
+              <a class="btn btn-outline" href={withQuery(`/admin/quotes/${quote.id}/edit`, { next: data.here })}>
+                {t('edit')}
+              </a>
               <button
                 class="btn btn-danger"
                 type="submit"
@@ -87,7 +109,9 @@
                 value={quote.id}
                 data-confirm={t('confirm_delete')}
                 disabled={!live.on}
-              >{t('delete')}</button>
+              >
+                {t('delete')}
+              </button>
             </td>
           </tr>
         {/each}
@@ -119,13 +143,19 @@
         formaction={action('bulk')}
         data-confirm={bulk === 'delete' ? t('confirm_bulk_delete') : undefined}
         disabled={!live.on}
-      >{t('apply')}</button>
+      >
+        {t('apply')}
+      </button>
     </fieldset>
   {/if}
 </form>
 
 {#if data.found}
-  <Pagination page={data.found.page} pages={data.found.pages} href={(number: number) => withQuery('/admin/quotes', { q: data.q, page: number > 1 ? number : null })} />
+  <Pagination
+    page={data.found.page}
+    pages={data.found.pages}
+    href={(number: number) => withQuery('/admin/quotes', { q: data.q, page: number > 1 ? number : null })}
+  />
 {:else}
   <Pager prev={data.prev} next={data.next} />
 {/if}

@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { enhance } from '$app/forms'
+  import { enhance } from '$app/forms';
 
-  import Pagination from '#lib/components/Pagination.svelte'
-  import { action } from '#lib/action.js'
-  import { live, sending } from '#lib/live.svelte.js'
-  import { n, t } from '#lib/t.svelte.js'
-  import { withQuery } from '#lib/urls.js'
+  import Pagination from '#lib/components/Pagination.svelte';
+  import { action } from '#lib/action.js';
+  import { live, sending } from '#lib/live.svelte.js';
+  import { n, t } from '#lib/t.svelte.js';
+  import { withQuery } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data, form }: PageProps = $props()
+  let { data, form }: PageProps = $props();
 </script>
 
 <h1>{t('admin_tags')}</h1>
@@ -24,7 +24,13 @@
 </form>
 
 <form class="toolbar" method="get" action="/admin/tags" role="search">
-  <input type="search" name="q" value={data.q} placeholder={t('search_tags_placeholder')} aria-label={t('search_tags_placeholder')} />
+  <input
+    type="search"
+    name="q"
+    value={data.q}
+    placeholder={t('search_tags_placeholder')}
+    aria-label={t('search_tags_placeholder')}
+  />
   <button class="btn btn-outline" type="submit">{t('search_button')}</button>
   {#if data.q}<a class="btn btn-quiet" href="/admin/tags">{t('clear_filter')}</a>{/if}
   <span class="count">{n(data.tags.total)} {t('tags')}</span>
@@ -53,7 +59,9 @@
                 value={tag.id}
                 data-confirm={t('confirm_delete')}
                 disabled={!live.on}
-              >{t('delete')}</button>
+              >
+                {t('delete')}
+              </button>
             </td>
           </tr>
         {/each}
@@ -61,7 +69,11 @@
     </table>
   </div>
 </form>
-<Pagination page={data.tags.page} pages={data.tags.pages} href={(number: number) => withQuery('/admin/tags', { q: data.q, page: number })} />
+<Pagination
+  page={data.tags.page}
+  pages={data.tags.pages}
+  href={(number: number) => withQuery('/admin/tags', { q: data.q, page: number })}
+/>
 
 <style>
   .add {

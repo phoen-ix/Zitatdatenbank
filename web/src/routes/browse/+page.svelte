@@ -1,12 +1,12 @@
 <script lang="ts">
-  import ListFilters from '#lib/components/ListFilters.svelte'
-  import Pager from '#lib/components/Pager.svelte'
-  import QuoteList from '#lib/components/QuoteList.svelte'
-  import { t } from '#lib/t.svelte.js'
+  import ListFilters from '#lib/components/ListFilters.svelte';
+  import Pager from '#lib/components/Pager.svelte';
+  import QuoteList from '#lib/components/QuoteList.svelte';
+  import { t } from '#lib/t.svelte.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
+  let { data }: PageProps = $props();
 </script>
 
 <h1>{t('browse_quotes')}</h1>

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { page } from '$app/state'
+  import { page } from '$app/state';
 
-  import { t } from '#lib/t.svelte.js'
+  import { t } from '#lib/t.svelte.js';
 
-  import type { LayoutProps } from './$types'
+  import type { LayoutProps } from './$types';
 
-  let { children }: LayoutProps = $props()
-  const themes = $derived(page.url.pathname.startsWith('/admin/settings/themes'))
+  let { children }: LayoutProps = $props();
+  const themes = $derived(page.url.pathname.startsWith('/admin/settings/themes'));
 </script>
 
 <h1>{t('admin_settings')}</h1>

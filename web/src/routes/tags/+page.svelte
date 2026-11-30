@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Pagination from '#lib/components/Pagination.svelte'
-  import { n, t } from '#lib/t.svelte.js'
-  import { tagUrl } from '#lib/urls.js'
+  import Pagination from '#lib/components/Pagination.svelte';
+  import { n, t } from '#lib/t.svelte.js';
+  import { tagUrl } from '#lib/urls.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
+  let { data }: PageProps = $props();
 </script>
 
 <h1>{t('all_tags')} <span class="muted">({n(data.tags.total)})</span></h1>

@@ -1,17 +1,18 @@
 <script lang="ts">
-  import { enhance } from '$app/forms'
+  import { enhance } from '$app/forms';
 
-  import { formatDateTime } from '#lib/i18n/index.js'
-  import { live, sending } from '#lib/live.svelte.js'
-  import { lang, t } from '#lib/t.svelte.js'
+  import { formatDateTime } from '#lib/i18n/index.js';
+  import { live, sending } from '#lib/live.svelte.js';
+  import { lang, t } from '#lib/t.svelte.js';
 
-  import type { PageProps } from './$types'
+  import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props()
+  let { data }: PageProps = $props();
 
   const size = (bytes: number) =>
-    new Intl.NumberFormat(lang(), { maximumFractionDigits: 1 }).format(bytes >= 1048576 ? bytes / 1048576 : bytes / 1024) +
-    (bytes >= 1048576 ? ' MB' : ' kB')
+    new Intl.NumberFormat(lang(), { maximumFractionDigits: 1 }).format(
+      bytes >= 1048576 ? bytes / 1048576 : bytes / 1024,
+    ) + (bytes >= 1048576 ? ' MB' : ' kB');
 </script>
 
 <h1>{t('admin_backup')}</h1>
@@ -34,9 +35,31 @@
               <td>{size(backup.size)}</td>
               <td>{formatDateTime(lang(), backup.modified)}</td>
               <td class="row-actions">
-                <a class="btn btn-outline" href="/admin/backup/{backup.filename}/download" download={backup.filename}>{t('download_backup')}</a>
-                <button class="btn btn-outline" type="submit" formaction="?/restore" name="file" value={backup.filename} data-confirm={t('confirm_restore')} disabled={!live.on}>{t('restore_backup')}</button>
-                <button class="btn btn-danger" type="submit" formaction="?/delete" name="file" value={backup.filename} data-confirm={t('confirm_delete')} disabled={!live.on}>{t('delete_backup')}</button>
+                <a class="btn btn-outline" href="/admin/backup/{backup.filename}/download" download={backup.filename}>
+                  {t('download_backup')}
+                </a>
+                <button
+                  class="btn btn-outline"
+                  type="submit"
+                  formaction="?/restore"
+                  name="file"
+                  value={backup.filename}
+                  data-confirm={t('confirm_restore')}
+                  disabled={!live.on}
+                >
+                  {t('restore_backup')}
+                </button>
+                <button
+                  class="btn btn-danger"
+                  type="submit"
+                  formaction="?/delete"
+                  name="file"
+                  value={backup.filename}
+                  data-confirm={t('confirm_delete')}
+                  disabled={!live.on}
+                >
+                  {t('delete_backup')}
+                </button>
               </td>
             </tr>
           {/each}
