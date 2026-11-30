@@ -46,3 +46,10 @@ Thumbs.db
 
 # Local virtualenv
 .venv/
+
+# Secrets, envs, test and coverage output (fleet STANDARDS.md)
+.coverage
+htmlcov/
+coverage/
+test-results/
+playwright-report/
