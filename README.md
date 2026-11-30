@@ -15,11 +15,11 @@ Eine zweisprachige (DE/EN) Website zum Lesen, Suchen und Verwalten von ~517.000 
 
 Alle Seiten und alle 14 Themes: [Screenshot-Galerie](docs/screenshots/README.md) (englische Oberfläche, die Startseite auch auf Deutsch).
 
-**Inhalt:** [Schnellstart](#schnellstart-mit-docker) · [Funktionen](#funktionen) · [Themes](#themes) · [API](#api) · [Performance](#performance) · [Sicherheit](#sicherheit) · [Konfiguration](#konfiguration) · [Betrieb](#betrieb) · [Entwicklung](#entwicklung) · [CLI](#cli-befehle) · [Screenshots](#screenshots) · [Daten & Lizenzen](#daten--lizenzen) · **[English](#zitatdatenbank-english)**
+**Inhalt:** [Schnellstart](#schnellstart) · [Funktionen](#funktionen) · [Themes](#themes) · [API](#api) · [Performance](#performance) · [Sicherheit](#sicherheit) · [Konfiguration](#konfiguration) · [Betrieb](#betrieb) · [Entwicklung](#entwicklung) · [CLI](#cli-befehle) · [Screenshots](#screenshots) · [Daten & Lizenzen](#daten--lizenzen) · [Lizenz](#lizenz) · **[English](#zitatdatenbank-english)**
 
 ---
 
-## Schnellstart mit Docker
+## Schnellstart
 
 Voraussetzung: [Git LFS](https://git-lfs.com). `data/data.tar.gz` liegt in Git LFS; ohne git-lfs enthält der Klon nur eine kleine Pointer-Datei, und der `api`-Container bricht beim Start mit einem entsprechenden Hinweis ab.
 
@@ -247,6 +247,10 @@ PORT_BASE=25620 scripts/docs-screenshots.sh /tmp/shots   # anderer Port / Zielor
 - **Englisch:** ~493.000 Zitate aus [Quotes 500K (Kaggle)](https://www.kaggle.com/datasets/manann/quotes-500k), Lizenz [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 - Die Seite **Credits & Lizenz** (`/credits`) nennt beide Quellen samt Lizenz.
 
+## Lizenz
+
+MIT - siehe [LICENSE](LICENSE).
+
 ---
 
 # Zitatdatenbank (English)
@@ -266,11 +270,11 @@ A bilingual (DE/EN) website for reading, searching and managing ~517,000 quotes 
 
 Every page and all 14 themes: [screenshot gallery](docs/screenshots/README.md).
 
-**Contents:** [Quick Start](#quick-start-with-docker) · [Features](#features) · [Themes](#themes-1) · [API](#api-1) · [Performance](#performance-1) · [Security](#security) · [Configuration](#configuration) · [Operation](#operation) · [Development](#development) · [CLI](#cli-commands) · [Screenshots](#screenshots-1) · [Data & Licences](#data--licences) · **[Deutsch](#zitatdatenbank)**
+**Contents:** [Quick start](#quick-start) · [Features](#features) · [Themes](#themes-1) · [API](#api-1) · [Performance](#performance-1) · [Security](#security) · [Configuration](#configuration) · [Operation](#operation) · [Development](#development) · [CLI](#cli-commands) · [Screenshots](#screenshots-1) · [Data & Licences](#data--licences) · [License](#license) · **[Deutsch](#zitatdatenbank)**
 
 ---
 
-## Quick Start with Docker
+## Quick start
 
 Requires [Git LFS](https://git-lfs.com). `data/data.tar.gz` lives in Git LFS; without git-lfs the clone holds only a small pointer file, and the `api` container stops at start-up with a message saying so.
 
@@ -497,3 +501,7 @@ PORT_BASE=25620 scripts/docs-screenshots.sh /tmp/shots   # another port / target
 - **German:** ~24,600 quotes from the [Zitatdatenbank on datenbörse.net](https://www.datenbörse.net/item/Zitatdatenbank), licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - **English:** ~493,000 quotes from [Quotes 500K (Kaggle)](https://www.kaggle.com/datasets/manann/quotes-500k), licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 - The **Credits & License** page (`/credits`) names both sources and their licences.
+
+## License
+
+MIT - see [LICENSE](LICENSE).

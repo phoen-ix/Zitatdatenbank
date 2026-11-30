@@ -1,4 +1,4 @@
-# Zitatdatenbank - CLAUDE.md
+# Zitatdatenbank
 
 Bilingual (DE/EN) site for reading, searching and managing ~517k quotes (24.6k German from the datenbörse.net
 dump `zitate.sql`, 493k English from the Kaggle `quotes.csv`; 70.7k authors, 146.8k tags after cleanup).
