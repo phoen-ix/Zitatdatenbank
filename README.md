@@ -33,7 +33,7 @@ docker compose up -d
 
 Die API läuft als UID 1000 und schreibt in `data/` und `backups/` (beide im Repository). Gehört der Klon einem anderen Benutzer: `sudo chown 1000:1000 data backups`.
 
-- **Aufruf:** `http://localhost:5000` (Port über `WEB_PORT`), die Verwaltung unter `/admin`.
+- **Aufruf:** `http://localhost:5000` (Port über `WEB_PORT`, nur auf `127.0.0.1`, außer `BIND_ADDRESS` sagt anderes), die Verwaltung unter `/admin`.
 - **Drei Container:** `db` (MariaDB) ← `api` ← `web`. Nur `web` veröffentlicht einen Port; die API ist von außen nur über `web` erreichbar (`/api/v1/…`).
 - **Erster Start (etwa 5 bis 10 Minuten):** Die API entpackt `data/data.tar.gz`, importiert ~24.600 deutsche Zitate aus `zitate.sql` und ~493.000 englische aus `quotes.csv`, bereinigt sie und legt den Admin aus den Umgebungsvariablen an. Den Fortschritt (Schritte [1/5]–[5/5]) zeigt `docker compose logs -f api`; `web` startet, sobald die API bereit ist.
 - **Datenbereinigung** nach dem Import (versioniert, läuft einmal):
@@ -41,7 +41,7 @@ Die API läuft als UID 1000 und schreibt in `data/` und `backups/` (beide im Rep
   - Die deutsche Quelle schreibt jedes Zitat als `"Text" - Autor, Werk`: Daraus werden Text, Autor und Fundstelle („Faust I, Vers 1323“).
   - Themen und Kategorien der Quellen werden zu Tags; Sprache und Quelle sind eigene Felder.
 - **`ORIGIN`** muss die Adresse sein, die Besucher verwenden (z. B. `https://zitate.example.org`): Formulare werden nur von dort angenommen, und die Links in Sitemap und Seitenkopf werden damit gebaut.
-- **HTTPS:** Das Sitzungs-Cookie ist `Secure`. Über reines HTTP funktioniert die Anmeldung nur unter `http://localhost`; auf einem Server die Seite hinter einen HTTPS-Reverse-Proxy stellen. Nur in einem vertrauenswürdigen Netz ohne HTTPS: `SESSION_COOKIE_SECURE=false` (die Website warnt beim Start).
+- **HTTPS:** Das Sitzungs-Cookie ist `Secure`. Über reines HTTP funktioniert die Anmeldung nur unter `http://localhost`; auf einem Server die Seite hinter einen HTTPS-Reverse-Proxy stellen. Nur in einem vertrauenswürdigen Netz ohne HTTPS: `BIND_ADDRESS=0.0.0.0` und `SESSION_COOKIE_SECURE=false` (die Website warnt beim Start).
 - **Reverse-Proxy:** `BEHIND_PROXY` auf die Zahl der Proxys davor setzen (meist `1`): Die Adresse des Besuchers ist dann der entsprechende Eintrag von rechts in `X-Forwarded-For`; sonst teilen sich alle Besucher die Rate-Limits der Proxy-Adresse. Kompression und HSTS sind Sache des Proxys.
 
 ### Admin-Zugang
@@ -173,6 +173,7 @@ Alle Werte stehen in `.env.example`; `docker-compose.yml` reicht sie an die Cont
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Datenbank und ihr Benutzer | `zitatdatenbank`, `zitate`, — (Pflicht) |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin beim ersten Start | `admin`, — (Pflicht) |
 | `WEB_PORT` | Host-Port der Website | `5000` |
+| `BIND_ADDRESS` | Host-Adresse, auf der der Port veröffentlicht wird; `0.0.0.0`: von anderen Rechnern direkt erreichbar | `127.0.0.1` |
 | `ORIGIN` | Adresse, unter der Besucher die Seite aufrufen | `http://localhost:5000` |
 | `SESSION_COOKIE_SECURE` | `false`: Sitzungs-Cookie auch über reines HTTP (nur vertrauenswürdiges Netz) | `true` |
 | `BEHIND_PROXY` | Zahl der Reverse-Proxys davor; `0`: die Adresse der Verbindung | `0` |
@@ -290,7 +291,7 @@ docker compose up -d
 
 The API runs as UID 1000 and writes to `data/` and `backups/` (both part of the repository). If the clone belongs to another user: `sudo chown 1000:1000 data backups`.
 
-- **Open:** `http://localhost:5000` (port via `WEB_PORT`), the admin area at `/admin`.
+- **Open:** `http://localhost:5000` (port via `WEB_PORT`, on `127.0.0.1` only unless `BIND_ADDRESS` says otherwise), the admin area at `/admin`.
 - **Three containers:** `db` (MariaDB) ← `api` ← `web`. Only `web` publishes a port; the API is reachable from outside only through `web` (`/api/v1/…`).
 - **First start (about 5 to 10 minutes):** the API extracts `data/data.tar.gz`, imports ~24,600 German quotes from `zitate.sql` and ~493,000 English ones from `quotes.csv`, cleans them and creates the admin from the environment. `docker compose logs -f api` shows the progress (steps [1/5]–[5/5]); `web` starts once the API is ready.
 - **Data cleanup** after the import (versioned, runs once):
@@ -298,7 +299,7 @@ The API runs as UID 1000 and writes to `data/` and `backups/` (both part of the 
   - The German source writes every quote as `"text" - author, work`: that becomes the text, the author and the citation ("Faust I, Vers 1323").
   - The sources' topics and categories become tags; language and source are fields of their own.
 - **`ORIGIN`** must be the address visitors use (e.g. `https://quotes.example.org`): forms are only accepted from it, and the links in the sitemap and the page head are built with it.
-- **HTTPS:** the session cookie is `Secure`. Over plain HTTP, signing in only works on `http://localhost`; on a server, put the site behind an HTTPS reverse proxy. Only on a trusted network without HTTPS: `SESSION_COOKIE_SECURE=false` (the site warns at start-up).
+- **HTTPS:** the session cookie is `Secure`. Over plain HTTP, signing in only works on `http://localhost`; on a server, put the site behind an HTTPS reverse proxy. Only on a trusted network without HTTPS: `BIND_ADDRESS=0.0.0.0` and `SESSION_COOKIE_SECURE=false` (the site warns at start-up).
 - **Reverse proxy:** set `BEHIND_PROXY` to the number of proxies in front (usually `1`): the visitor's address is then that entry from the right in `X-Forwarded-For`; otherwise all visitors share the proxy address's rate limits. Compression and HSTS are the proxy's job.
 
 ### Admin access
@@ -430,6 +431,7 @@ All values are in `.env.example`; `docker-compose.yml` passes them to the contai
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | database and its user | `zitatdatenbank`, `zitate`, — (required) |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | admin on first start | `admin`, — (required) |
 | `WEB_PORT` | host port of the site | `5000` |
+| `BIND_ADDRESS` | host address the port is published on; `0.0.0.0`: reachable from other machines directly | `127.0.0.1` |
 | `ORIGIN` | the address visitors use for the site | `http://localhost:5000` |
 | `SESSION_COOKIE_SECURE` | `false`: session cookie over plain HTTP too (trusted network only) | `true` |
 | `BEHIND_PROXY` | number of reverse proxies in front; `0`: the connection's own address | `0` |
