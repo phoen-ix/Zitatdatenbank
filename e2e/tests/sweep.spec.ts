@@ -8,6 +8,9 @@ import type { Page } from '@playwright/test';
  * That a guest is refused everywhere under /admin is walked in guests.global.spec.ts, and on every API
  * route in backend/tests/test_routes_refuse_guests.py. */
 
+/** The sweep's own tag: the shared "humor" one would change the counts public.spec.ts reads while it runs. */
+const TAG = `sweep-${uid()}`;
+
 const L = {
   de: {
     random: 'Zufallszitat',
@@ -29,7 +32,7 @@ const L = {
     add: 'Zitat hinzufügen',
     edit: 'Zitat bearbeiten',
     manageTags: 'Tags verwalten',
-    editTag: 'Tag bearbeiten: humor',
+    editTag: `Tag bearbeiten: ${TAG}`,
     settings: 'Einstellungen',
     siteName: 'Seitenname',
     themes: 'Thema auswählen',
@@ -56,7 +59,7 @@ const L = {
     add: 'Add Quote',
     edit: 'Edit Quote',
     manageTags: 'Manage Tags',
-    editTag: 'Edit tag: humor',
+    editTag: `Edit tag: ${TAG}`,
     settings: 'Settings',
     siteName: 'Site Name',
     themes: 'Select Theme',
@@ -75,7 +78,7 @@ const PUBLIC: [string, (p: Page, l: Labels) => Promise<void>][] = [
   ['/authors/{author}', (p, l) => heading(p, `${l.author}: Oscar Wilde`)],
   ['/tags', (p, l) => heading(p, l.tags)],
   ['/tags?page=2', (p, l) => heading(p, l.tags)],
-  ['/tags/{tag}', (p) => heading(p, 'Tag: humor')],
+  ['/tags/{tag}', (p) => heading(p, `Tag: ${TAG}`)],
   ['/search', (p, l) => heading(p, l.search)],
   ['/search?q=life', (p, l) => searchAnswered(p).then(() => heading(p, l.results))],
   ['/quote/{id}', (p, l) => heading(p, l.more)],
@@ -94,7 +97,7 @@ const ADMIN: [string, (p: Page, l: Labels) => Promise<void>][] = [
   ['/admin/quotes/add', (p, l) => heading(p, l.add)],
   ['/admin/quotes/{id}/edit', (p, l) => heading(p, new RegExp(`^${l.edit} #\\d+$`))],
   ['/admin/tags', (p, l) => heading(p, l.manageTags)],
-  ['/admin/tags?q=humor', (p, l) => heading(p, l.manageTags)],
+  [`/admin/tags?q=${TAG}`, (p, l) => heading(p, l.manageTags)],
   ['/admin/tags/{tagId}', (p, l) => heading(p, l.editTag)],
   ['/admin/settings', (p, l) => expect(p.getByLabel(l.siteName)).toBeVisible()],
   ['/admin/settings/themes', (p, l) => heading(p, l.themes)],
@@ -108,19 +111,19 @@ async function visit(page: Page, path: string, check: () => Promise<void>): Prom
   await check();
 }
 
-/** A quote by Oscar Wilde tagged "humor", and the addresses of the three: `{id}`, `{author}`, `{tag}` (`{tagId}`: its number). */
+/** A quote by Oscar Wilde tagged TAG, and the addresses of the three: `{id}`, `{author}`, `{tag}` (`{tagId}`: its number). */
 async function places(): Promise<(path: string) => string> {
-  const [id] = await addQuotes([{ text: `Sweep ${uid()}`, author: 'Oscar Wilde', tags: 'humor', language: 'en' }]);
+  const [id] = await addQuotes([{ text: `Sweep ${uid()}`, author: 'Oscar Wilde', tags: TAG, language: 'en' }]);
   const quote = (await apiQuotes({ ids: String(id) }))[0]!;
-  const humor = quote.tags[0]!;
+  const tagged = quote.tags[0]!;
   const author = `${quote.author!.id}-${quote.author!.slug}`;
-  const tag = `${humor.id}-${humor.slug}`;
+  const tag = `${tagged.id}-${tagged.slug}`;
   return (path) =>
     path
       .replace('{id}', String(id))
       .replace('{author}', author)
       .replace('{tag}', tag)
-      .replace('{tagId}', String(humor.id));
+      .replace('{tagId}', String(tagged.id));
 }
 
 for (const lang of ['de', 'en'] as const) {
