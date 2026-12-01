@@ -45,12 +45,7 @@ jobs:
       # round trips (never skipped with CI=1), and pytest/httpx2 from backend/requirements-dev.lock. As root:
       # the checkout mounted over /app belongs to the runner's user, not the image's uid 1000.
       - name: API tests
-        run: |
-          scripts/test-db.sh up
-          docker build --target test -t zitatdatenbank-api-under-test backend
-          docker run --rm -u 0 --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app \
-            -e CI=1 -e TEST_DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:3306/zitatdatenbank?charset=utf8mb4' \
-            --entrypoint python zitatdatenbank-api-under-test -m pytest -p no:cacheprovider
+        run: scripts/api-tests.sh
 
       # The API's runtime dependencies, as locked: pip-audit through pipx (preinstalled on the runners).
       - name: Audit dependencies

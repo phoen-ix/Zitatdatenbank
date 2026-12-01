@@ -25,11 +25,8 @@ scripts/e2e.sh [playwright args]                   # throwaway stack zitatdatenb
 (cd backend && ../.venv/bin/alembic revision --autogenerate -m "…")   # after a model change, against the test db
 docker compose exec api python -m cli import-csv|import-quotes|cleanup-quotes|create-admin …
 ```
-Backup round trips need `mariadb-dump`: skipped locally, never with `CI=1`; run them in the api image's test stage
-(`docker build --target test -t <test image> backend`, pytest from `backend/requirements-dev.lock`):
-`docker run --rm -u 0 --network container:zitatdatenbank_test-db -v "$PWD/backend":/app -w /app -e CI=1 -e
-TEST_DATABASE_URL='mysql+pymysql://zitate:test-db-not-a-secret@127.0.0.1:3306/zitatdatenbank?charset=utf8mb4'
---entrypoint python <test image> -m pytest -p no:cacheprovider`.
+Backup round trips need `mariadb-dump`: skipped locally, never with `CI=1`; `scripts/api-tests.sh [pytest args]`
+runs the whole API suite as CI and fleet do, in the api image's test stage against its own test-db (up and down).
 Local look at the real data: container `zitatdatenbank_dev-db` (127.0.0.1:25611, volume
 `zitatdatenbank_dev_db`, throwaway) may hold the full dataset; run `uvicorn app:create_app --factory --port 25612`
 in `backend/` (DB_URL, SECRET_KEY) and `node build` in `web/` (API_URL, ORIGIN, PORT=25613,
@@ -47,7 +44,7 @@ SESSION_COOKIE_SECURE=false).
   (`de.ts` is the source, `en.ts` typed against it), `lib/components/`, `routes/`.
 - `e2e/`: own Node package. `tests/` (specs; `usecases/` the hand-overs), `docs/` (screenshot tour, seed,
   fixtures), `COVERAGE.md` (inventory, the acceptance list), `COVERAGE.c.md` (hand-overs).
-- `tests/`: `test_test_hygiene.py`, `test_hand_lists.py`. `scripts/`: `e2e.sh`, `docs-screenshots.sh`, `test-db.sh`, `lock.sh`
+- `tests/`: `test_test_hygiene.py`, `test_hand_lists.py`. `scripts/`: `e2e.sh`, `docs-screenshots.sh`, `test-db.sh`, `api-tests.sh`, `lock.sh`
   (fleet copy).
 
 ## Invariants
