@@ -201,4 +201,5 @@ def test_git_ignores_no_source_file():
         text=True,
         check=True,
     ).stdout.splitlines()
-    assert [path for path in listed if "__pycache__" not in path and ".pytest_cache" not in path] == []
+    caches = ("__pycache__", ".pytest_cache", ".ruff_cache")  # tool caches, never source
+    assert [path for path in listed if not any(cache in path for cache in caches)] == []
