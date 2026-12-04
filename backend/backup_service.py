@@ -53,9 +53,12 @@ def log(session: Session, level: str, message: str) -> None:
 
 
 def path_of(filename: str) -> Path | None:
-    """The backup file of that name, if the name is one of ours and the file exists."""
-    path = Path(settings.BACKUP_DIR, filename)
-    return path if FILENAME.match(filename) and path.is_file() else None
+    """The backup file of that name, if the name is one of ours and the file exists. The path comes from the
+    directory's own listing: the name a request sent is only compared, never joined onto a path."""
+    directory = Path(settings.BACKUP_DIR)
+    if not FILENAME.match(filename) or not directory.is_dir():
+        return None
+    return next((p for p in directory.iterdir() if p.name == filename and p.is_file()), None)
 
 
 def list_backups() -> list[dict]:
