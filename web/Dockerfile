@@ -1,12 +1,12 @@
 # The site's server: SvelteKit built for Node. It is the only container that publishes a port.
-FROM node:26.13.1-trixie-slim AS build
+FROM node:26.14.0-trixie-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:26.13.1-trixie-slim
+FROM node:26.14.0-trixie-slim
 WORKDIR /app
 ENV NODE_ENV=production PORT=5000
 # adapter-node's output needs no node_modules: the build bundles what the server imports.
