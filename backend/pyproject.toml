@@ -1,5 +1,5 @@
 # The API: flat modules in this folder (no package; `uvicorn --factory app:create_app`). Edit the ranges, then
-# `mise x uv@0.13.10 -- bash scripts/lock.sh . backend` (from the repository root) for the hashed locks.
+# `mise x uv@0.13.13 -- bash scripts/lock.sh . backend` (from the repository root) for the hashed locks.
 [project]
 name = "zitatdatenbank-api"
 version = "0"

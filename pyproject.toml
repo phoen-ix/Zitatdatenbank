@@ -1,6 +1,6 @@
 # The repository's guards (tests/: no database). The API is its own project in backend/ (flat modules, no
 # package; its tests need the test database). Edit the ranges, then
-# `mise x uv@0.13.10 -- bash scripts/lock.sh . backend` for the hashed requirements*.lock of both.
+# `mise x uv@0.13.13 -- bash scripts/lock.sh . backend` for the hashed requirements*.lock of both.
 [project]
 name = "zitatdatenbank"
 version = "0"

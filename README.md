@@ -200,7 +200,7 @@ scripts/test-db.sh up                                  # MariaDB im Arbeitsspeic
 .venv/bin/python -m pytest tests                       # Wächter: Testhygiene, handgepflegte Listen
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 (cd web && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build)
-mise x uv@0.13.10 -- bash scripts/lock.sh . backend   # nach einer Änderung an einer pyproject.toml
+mise x uv@0.13.13 -- bash scripts/lock.sh . backend   # nach einer Änderung an einer pyproject.toml
 ```
 
 Die Abhängigkeiten stehen als Bereiche in `pyproject.toml` (Wurzel: Wächter, `backend/`: API) und werden nur aus den
@@ -463,7 +463,7 @@ scripts/test-db.sh up                                  # MariaDB in memory, 127.
 .venv/bin/python -m pytest tests                       # guards: test hygiene, hand-kept lists
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 (cd web && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build)
-mise x uv@0.13.10 -- bash scripts/lock.sh . backend   # after changing a pyproject.toml
+mise x uv@0.13.13 -- bash scripts/lock.sh . backend   # after changing a pyproject.toml
 ```
 
 Dependencies are ranges in `pyproject.toml` (root: the guards, `backend/`: the API) and are installed only from the

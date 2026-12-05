@@ -14,7 +14,7 @@ history). Finished work goes to `main`; no deployment unless asked.
 ## Commands
 ```bash
 python3 -m venv .venv && .venv/bin/pip install --require-hashes --no-deps --no-cache-dir -r backend/requirements-dev.lock
-mise x uv@0.13.10 -- bash scripts/lock.sh . backend   # pyproject.toml (ranges) → hashed requirements*.lock, both projects
+mise x uv@0.13.13 -- bash scripts/lock.sh . backend   # pyproject.toml (ranges) → hashed requirements*.lock, both projects
 scripts/test-db.sh up                              # in-memory MariaDB, 127.0.0.1:25610 (project zitatdatenbank_test)
 (cd backend && ../.venv/bin/python -m pytest)      # API tests: MariaDB only, schema rebuilt from the migrations
 .venv/bin/python -m pytest tests                   # hygiene scan + hand-kept lists (no database)
