@@ -1,4 +1,4 @@
-FROM python:3.15.2-slim-trixie AS runtime
+FROM python:3.15.3-slim-trixie AS runtime
 
 WORKDIR /app
 
