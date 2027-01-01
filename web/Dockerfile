@@ -9,6 +9,8 @@ RUN npm run build
 FROM node:26.15.1-trixie-slim
 WORKDIR /app
 ENV NODE_ENV=production PORT=5000
+# npm is not needed at run time; its bundled tar has open advisories (GHSA-7c32-79xj-j3jp, 2027-01-01).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 # adapter-node's output needs no node_modules: the build bundles what the server imports.
 COPY --from=build /app/build ./build
 COPY --from=build /app/package.json ./
